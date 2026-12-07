@@ -26,7 +26,7 @@ export const KEYS = {
   activity: "merahaq-activity",
 };
 export interface Settings { name: string; email: string; language: "en" | "ur"; dark: boolean; emailNotif: boolean; securityNotif: boolean; weeklyDigest: boolean; }
-export const DEFAULT_SETTINGS: Settings = { name: "Abdullah Khan", email: "abdullah.khan@example.pk", language: "en", dark: false, emailNotif: true, securityNotif: true, weeklyDigest: false };
+export const DEFAULT_SETTINGS: Settings = { name: "Abdullah", email: "abdullah@example.pk", language: "en", dark: false, emailNotif: true, securityNotif: true, weeklyDigest: false };
 export function downloadFile(filename: string, content: string, type = "text/plain") {
   const blob = new Blob([content], { type: `${type};charset=utf-8` });
   const url = URL.createObjectURL(blob);
