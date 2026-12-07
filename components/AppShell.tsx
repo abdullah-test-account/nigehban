@@ -1,0 +1,189 @@
+"use client";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Scale, LayoutDashboard, MessageSquareText, ShieldCheck, Bot, FileSearch, PenLine, BadgeCheck, BookOpen, Bookmark, History, Bell, Settings, Menu, X, Search, LogOut, User, ChevronDown } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { load, save, KEYS, DEFAULT_SETTINGS } from "@/lib/store";
+import type { NotificationItem } from "@/lib/types";
+import { SEED_NOTIFICATIONS } from "@/lib/data";
+import { useToast } from "@/components/ui/toast";
+import { useLanguage, LanguageSwitcher } from "@/lib/i18n";
+
+function SidebarContent({ onNavigate, showLanguage = false }: { onNavigate?: () => void; showLanguage?: boolean }) {
+  const pathname = usePathname();
+  const { t } = useLanguage();
+  const NAV = [
+    { section: t("nav.workspace") },
+    { href: "/app", label: t("nav.dashboard"), icon: LayoutDashboard },
+    { href: "/app/ask", label: t("nav.ask"), icon: MessageSquareText },
+    { href: "/app/documents", label: t("nav.documents"), icon: FileSearch },
+    { href: "/app/generate", label: t("nav.generate"), icon: PenLine },
+    { href: "/app/verify", label: t("nav.verify"), icon: BadgeCheck },
+    { section: t("nav.securityAgents") },
+    { href: "/app/security", label: t("nav.security"), icon: ShieldCheck },
+    { href: "/app/agents", label: t("nav.agents"), icon: Bot },
+    { section: t("nav.librarySection") },
+    { href: "/app/library", label: t("nav.library"), icon: BookOpen },
+    { href: "/app/saved", label: t("nav.saved"), icon: Bookmark },
+    { href: "/app/history", label: t("nav.history"), icon: History },
+    { href: "/app/notifications", label: t("nav.notifications"), icon: Bell },
+    { section: t("nav.account") },
+    { href: "/app/settings", label: t("nav.settings"), icon: Settings },
+  ];
+  return (
+    <div className="flex h-full flex-col">
+      <Link href="/app" onClick={onNavigate} className="flex items-center gap-2.5 border-b border-line px-5 py-4">
+        <span className="flex h-9 w-9 items-center justify-center rounded-md bg-ink-900 text-white"><Scale className="h-5 w-5" /></span>
+        <span className="leading-none">
+          <span className="block text-[17px] font-bold tracking-tight text-ink-900">{t("brand.name")}</span>
+          <span className="mt-0.5 block text-[10px] font-medium uppercase tracking-[0.14em] text-brand">{t("brand.legalAssistant")}</span>
+        </span>
+      </Link>
+      <nav className="scrollbar-thin flex-1 overflow-y-auto px-3 py-4" aria-label={t("shell.navAria")}>
+        {NAV.map((item, i) =>
+          "section" in item ? (
+            <p key={i} className="px-3 pb-1.5 pt-4 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400 first:pt-1">{item.section}</p>
+          ) : (
+            <Link key={item.href} href={item.href!} onClick={onNavigate}
+              className={cn("mb-0.5 flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                pathname === item.href ? "bg-ink-900 text-white" : "text-slate-700 hover:bg-slate-100")}>
+              <item.icon className="h-4 w-4 shrink-0" />{item.label}
+            </Link>
+          )
+        )}
+      </nav>
+      <div className="border-t border-line p-4">
+        {showLanguage && (
+          <div className="mb-3 flex justify-start"><LanguageSwitcher /></div>
+        )}
+        <div className="rounded-md bg-brand-light p-3">
+          <p className="flex items-center gap-1.5 text-xs font-semibold text-ink-900"><ShieldCheck className="h-3.5 w-3.5 text-brand" /> {t("nav.securityStatus")}</p>
+          <p className="mt-1 text-xs leading-relaxed text-slate-600">{t("nav.securityStatusText")}</p>
+          <Link href="/app/security" onClick={onNavigate} className="mt-2 inline-block text-xs font-medium text-brand hover:text-brand-dark">{t("nav.viewSecurityCentre")}</Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function AppShell({ children, title, subtitle }: { children: ReactNode; title: string; subtitle?: string }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const toast = useToast();
+  const { t } = useLanguage();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [userOpen, setUserOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [user, setUser] = useState<{ name: string; email: string } | null>(null);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const notifRef = useRef<HTMLDivElement>(null);
+  const userRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setUser(load(KEYS.user, null));
+    setNotifications(load(KEYS.notifications, SEED_NOTIFICATIONS));
+    const onClick = (e: MouseEvent) => {
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) setNotifOpen(false);
+      if (userRef.current && !userRef.current.contains(e.target as Node)) setUserOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { setMobileOpen(false); setNotifOpen(false); setUserOpen(false); }
+    };
+    document.addEventListener("mousedown", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("mousedown", onClick); document.removeEventListener("keydown", onKey); };
+  }, [pathname]);
+
+  const unread = useMemo(() => notifications.filter((n) => !n.read).length, [notifications]);
+  const markAllRead = () => {
+    const next = notifications.map((n) => ({ ...n, read: true }));
+    setNotifications(next); save(KEYS.notifications, next);
+  };
+  const doSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!search.trim()) return;
+    router.push(`/app/library?q=${encodeURIComponent(search.trim())}`);
+    setSearch("");
+  };
+  const signOut = () => {
+    localStorage.removeItem(KEYS.user);
+    toast(t("shell.signedOut"), t("shell.signedOutBody"), "info");
+    router.push("/");
+  };
+
+  return (
+    <div className="min-h-screen bg-paper">
+      {/* Desktop sidebar */}
+      <aside className="fixed inset-y-0 start-0 z-40 hidden w-64 border-e border-line bg-white lg:block"><SidebarContent /></aside>
+      {/* Mobile drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div className="absolute inset-0 bg-ink-950/50" onClick={() => setMobileOpen(false)} />
+          <aside className="absolute inset-y-0 start-0 w-[min(88vw,18rem)] bg-white shadow-xl"><SidebarContent onNavigate={() => setMobileOpen(false)} showLanguage /></aside>
+          <button className="absolute end-4 top-4 flex h-11 w-11 items-center justify-center rounded-md bg-white text-slate-700 shadow-sm" onClick={() => setMobileOpen(false)} aria-label={t("shell.closeMenu")}><X className="h-5 w-5" /></button>
+        </div>
+      )}
+      <div className="lg:ps-64">
+        <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur">
+          <div className="flex h-16 items-center gap-3 px-4 sm:px-6">
+            <button className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100 lg:hidden" onClick={() => setMobileOpen(true)} aria-label={t("shell.openMenu")} aria-expanded={mobileOpen}><Menu className="h-5 w-5" /></button>
+            <div className="min-w-0 flex-1">
+              <h1 className="truncate text-lg font-semibold text-slate-900">{title}</h1>
+              {subtitle && <p className="hidden truncate text-xs text-slate-500 sm:block">{subtitle}</p>}
+            </div>
+            <LanguageSwitcher className="hidden md:flex" />
+            <form onSubmit={doSearch} className="relative hidden md:block">
+              <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("nav.searchPlaceholder")} aria-label={t("nav.searchAria")} className="h-9 w-56 rounded-md border border-line bg-white ps-9 pe-3 text-sm placeholder:text-slate-400 lg:w-72" />
+            </form>
+            <div className="relative" ref={notifRef}>
+              <button onClick={() => { setNotifOpen(!notifOpen); setUserOpen(false); }} className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100" aria-label={t("shell.notificationsUnread", { count: unread })} aria-expanded={notifOpen}>
+                <Bell className="h-5 w-5" />
+                {unread > 0 && <span className="absolute end-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white">{unread}</span>}
+              </button>
+              {notifOpen && (
+                <div className="absolute end-0 mt-2 w-[min(92vw,360px)] rounded-lg border border-line bg-white shadow-card">
+                  <div className="flex items-center justify-between border-b border-line px-4 py-3">
+                    <h2 className="text-sm font-semibold text-slate-900">{t("nav.notifications")}</h2>
+                    <button onClick={markAllRead} className="text-xs font-medium text-brand hover:text-brand-dark">{t("nav.markAllRead")}</button>
+                  </div>
+                  <div className="max-h-80 overflow-y-auto">
+                    {notifications.slice(0, 6).map((n) => (
+                      <Link key={n.id} href="/app/notifications" onClick={() => setNotifOpen(false)} className="block border-b border-slate-100 px-4 py-3 hover:bg-slate-50">
+                        <p className="break-words text-sm font-medium text-slate-900">{n.title} {!n.read && <span className="ms-1 inline-block h-2 w-2 rounded-full bg-brand align-middle" />}</p>
+                        <p className="mt-0.5 break-words text-xs leading-relaxed text-slate-500">{n.body}</p>
+                        <p className="mt-1 text-[11px] text-slate-400">{n.time}</p>
+                      </Link>
+                    ))}
+                  </div>
+                  <Link href="/app/notifications" onClick={() => setNotifOpen(false)} className="block px-4 py-3 text-center text-sm font-medium text-brand hover:bg-slate-50">{t("nav.viewAllNotifications")}</Link>
+                </div>
+              )}
+            </div>
+            <div className="relative" ref={userRef}>
+              <button onClick={() => { setUserOpen(!userOpen); setNotifOpen(false); }} className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-slate-100" aria-label={t("shell.userMenu")} aria-expanded={userOpen}>
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-ink-900 text-xs font-bold text-white">{(user?.name || t("nav.guestUser")).split(" ").map((w) => w[0]).slice(0, 2).join("")}</span>
+                <span className="hidden text-start sm:block"><span className="block text-sm font-medium leading-tight text-slate-900">{user?.name || t("nav.guestUser")}</span><span className="block text-[11px] leading-tight text-slate-500">{t("nav.demoAccount")}</span></span>
+                <ChevronDown className="hidden h-4 w-4 text-slate-400 sm:block" />
+              </button>
+              {userOpen && (
+                <div className="absolute end-0 mt-2 w-[min(92vw,14rem)] rounded-lg border border-line bg-white py-1 shadow-card">
+                  <div className="border-b border-line px-4 py-3"><p className="text-sm font-semibold text-slate-900">{user?.name || t("nav.guestUser")}</p><p className="truncate text-xs text-slate-500">{user?.email || "guest@merahaq.pk"}</p></div>
+                  <Link href="/app/settings" onClick={() => setUserOpen(false)} className="flex items-center gap-2 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50"><User className="h-4 w-4" /> {t("nav.profileSettings")}</Link>
+                  <Link href="/app/saved" onClick={() => setUserOpen(false)} className="flex items-center gap-2 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50"><Bookmark className="h-4 w-4" /> {t("nav.saved")}</Link>
+                  <button onClick={signOut} className="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50"><LogOut className="h-4 w-4" /> {t("nav.signOut")}</button>
+                </div>
+              )}
+            </div>
+          </div>
+        </header>
+        <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">{children}</main>
+        <footer className="border-t border-line px-6 py-4 text-xs text-slate-500">
+          {t("brand.demoDisclaimer")}
+        </footer>
+      </div>
+    </div>
+  );
+}

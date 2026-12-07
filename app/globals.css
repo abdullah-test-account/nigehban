@@ -1,0 +1,46 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light; }
+/* Safety net: a grid item's automatic minimum size (its content's
+   min-content width, e.g. a <select> with long options) must never force
+   a grid track wider than the viewport on mobile. */
+.grid > * { min-width: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { overflow-x: clip; }
+img, video { max-width: 100%; height: auto; }
+html.dark { color-scheme: dark; }
+body { @apply bg-paper text-slate-800 antialiased; font-family: Inter, system-ui, sans-serif; }
+.dark body { @apply bg-[#0A1626] text-slate-200; }
+.dark .bg-white { background-color: #101F33 !important; }
+.dark .bg-paper { background-color: #0A1626 !important; }
+.dark .border-line { border-color: #1E3350 !important; }
+.dark .text-slate-900 { color: #F1F5F9 !important; }
+.dark .text-slate-800 { color: #E2E8F0 !important; }
+.dark .text-slate-700 { color: #CBD5E1 !important; }
+.dark .text-slate-600 { color: #94A3B8 !important; }
+.dark .text-slate-500 { color: #7C8DA6 !important; }
+.dark .bg-slate-50 { background-color: #16283F !important; }
+.dark .bg-slate-100 { background-color: #1A2E47 !important; }
+.dark input, .dark textarea, .dark select { background-color: #16283F !important; color: #E2E8F0 !important; border-color: #2A425F !important; }
+.dark .shadow-card { box-shadow: 0 1px 2px rgba(0,0,0,.4) !important; }
+
+h1, h2, .font-display { font-family: Fraunces, Georgia, serif; }
+
+/* Urdu language: Nastaliq for headings, Naskh for body (Nastaliq body text is
+   hard to read at small sizes). Nastaliq needs a much larger line-height. */
+html[lang="ur"] body, html.lang-ur body { font-family: 'Noto Naskh Arabic', 'Noto Nastaliq Urdu', Inter, system-ui, sans-serif; line-height: 1.9; }
+html[lang="ur"] h1, html[lang="ur"] h2, html[lang="ur"] h3, html[lang="ur"] .font-display,
+html.lang-ur h1, html.lang-ur h2, html.lang-ur h3, html.lang-ur .font-display { font-family: 'Noto Nastaliq Urdu', 'Noto Naskh Arabic', serif; line-height: 2.1; }
+html[lang="ur"] input, html[lang="ur"] textarea, html[lang="ur"] select, html[lang="ur"] button,
+html.lang-ur input, html.lang-ur textarea, html.lang-ur select, html.lang-ur button { font-family: 'Noto Naskh Arabic', 'Noto Nastaliq Urdu', Inter, system-ui, sans-serif; }
+::selection { background: #0E7C6B; color: #fff; }
+.scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+.scrollbar-thin::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 3px; }
+input:focus, textarea:focus, select:focus, button:focus-visible, a:focus-visible { outline: 2px solid #0E7C6B; outline-offset: 1px; }
+@keyframes pulse-dot { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+.pulse-dot { animation: pulse-dot 1.4s ease-in-out infinite; }
+@keyframes shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }
+.skeleton { background: linear-gradient(90deg, #EDF0F3 50%, #F7F9FA 75%, #EDF0F3); background-size: 800px 100%; animation: shimmer 1.4s infinite linear; }
+@media (prefers-reduced-motion: reduce) { .pulse-dot, .skeleton { animation: none; } }
