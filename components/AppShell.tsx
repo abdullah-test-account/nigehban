@@ -35,7 +35,7 @@ function SidebarContent({ onNavigate, showLanguage = false, collapsed = false, o
   return (
     <div className="flex h-full flex-col">
       <Link href="/app" onClick={onNavigate} className={cn("flex items-center gap-2.5 border-b border-line py-4", collapsed ? "justify-center px-0" : "px-5")}>
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-ink-900 text-white"><Scale className="h-5 w-5" /></span>
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-brand text-white"><Scale className="h-5 w-5" /></span>
         {!collapsed && (
           <span className="leading-none">
             <span className="block text-[17px] font-bold tracking-tight text-ink-900 dark:text-white">{t("brand.name")}</span>
@@ -97,6 +97,7 @@ export default function AppShell({ children, title, subtitle, fillHeight = false
   const [notifOpen, setNotifOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [user, setUser] = useState<{ name: string; email: string } | null>(null);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [dark, setDark] = useState(false);
@@ -130,6 +131,7 @@ export default function AppShell({ children, title, subtitle, fillHeight = false
     if (!search.trim()) return;
     router.push(`/app/library?q=${encodeURIComponent(search.trim())}`);
     setSearch("");
+    setMobileSearchOpen(false);
   };
   const toggleCollapse = () => {
     const next = !collapsed;
@@ -173,19 +175,20 @@ export default function AppShell({ children, title, subtitle, fillHeight = false
         <header className="sticky top-0 z-30 shrink-0 border-b border-line bg-white/95 backdrop-blur dark:bg-[#101F33]/95">
           <div className="flex h-16 items-center gap-3 px-4 sm:px-6">
             <button className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 lg:hidden" onClick={() => setMobileOpen(true)} aria-label={t("shell.openMenu")} aria-expanded={mobileOpen} aria-haspopup="true" aria-controls="mobile-drawer"><Menu className="h-5 w-5" /></button>
-            <div className="min-w-0 flex-1">
-              <h1 className="truncate font-sans text-lg font-semibold text-slate-900">{title}</h1>
-              {subtitle && <p className="hidden truncate text-xs text-slate-500 sm:block">{subtitle}</p>}
-            </div>
-            <button onClick={toggleDark} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-slate-200" aria-label={dark ? t("shellUx.lightMode") : t("shellUx.darkMode")} aria-pressed={dark}>
-              {dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-            </button>
-            <ThemePicker className="hidden shrink-0 md:block" />
-            <LanguageSwitcher className="hidden md:flex" />
-            <form onSubmit={doSearch} className="relative hidden md:block">
+            {/* Search: the left zone of the header. On mobile it collapses
+                to a search icon that opens a full-width row below. */}
+            <form onSubmit={doSearch} className="relative hidden min-w-0 flex-1 md:block">
               <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
-              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("library.searchPlaceholder")} aria-label={t("library.searchAria")} className="h-9 w-56 rounded-md border border-line bg-white ps-9 pe-3 text-sm placeholder:text-slate-500 lg:w-72" />
+              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("library.searchPlaceholder")} aria-label={t("library.searchAria")} className="h-10 w-full max-w-md rounded-md border border-line bg-white ps-9 pe-3 text-sm placeholder:text-slate-500" />
             </form>
+            {/* Controls: the right zone of the header. */}
+            <div className="ms-auto flex shrink-0 items-center gap-1 sm:gap-2">
+              <button type="button" onClick={() => setMobileSearchOpen((o) => !o)} className="flex h-11 w-11 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 md:hidden" aria-label={t("library.searchAria")} aria-expanded={mobileSearchOpen}><Search className="h-5 w-5" /></button>
+              <ThemePicker className="hidden shrink-0 md:block" />
+              <LanguageSwitcher className="hidden md:flex" />
+              <button onClick={toggleDark} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-slate-200" aria-label={dark ? t("shellUx.lightMode") : t("shellUx.darkMode")} aria-pressed={dark}>
+                {dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+              </button>
             <div className="relative" ref={notifRef}>
               <button onClick={() => { setNotifOpen(!notifOpen); setUserOpen(false); }} className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-slate-200" aria-label={t("shell.notificationsUnread", { count: unread })} aria-expanded={notifOpen} aria-haspopup="true" aria-controls="header-notifications">
                 <Bell className="h-5 w-5" />
@@ -225,7 +228,16 @@ export default function AppShell({ children, title, subtitle, fillHeight = false
                 </div>
               )}
             </div>
+            </div>
           </div>
+          {mobileSearchOpen && (
+            <div className="border-t border-line px-4 py-2 md:hidden">
+              <form onSubmit={doSearch} className="relative">
+                <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                <input autoFocus value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("library.searchPlaceholder")} aria-label={t("library.searchAria")} className="h-10 w-full rounded-md border border-line bg-white ps-9 pe-3 text-sm placeholder:text-slate-500" />
+              </form>
+            </div>
+          )}
         </header>
         {pathname !== "/app" && (
           <nav aria-label={t("shellUx.breadcrumb")} className="border-b border-line bg-white px-4 py-2.5 sm:px-6">
@@ -236,7 +248,19 @@ export default function AppShell({ children, title, subtitle, fillHeight = false
             </ol>
           </nav>
         )}
-        <main id="main-content" className={fillHeight ? "flex min-h-0 flex-1 flex-col px-4 py-4 sm:px-6" : "mx-auto max-w-7xl px-4 py-6 sm:px-6"}>{children}</main>
+        <main id="main-content" className={fillHeight ? "flex min-h-0 flex-1 flex-col px-4 py-4 sm:px-6" : "mx-auto max-w-7xl px-4 py-6 sm:px-6"}>
+          {/* Page heading lives in the page content now, not in the header:
+              the header's left zone is the search bar. On the dashboard this
+              is the "Welcome back, Guest" greeting. The Ask chat page
+              (fillHeight) keeps its own in-page hero and skips this. */}
+          {!fillHeight && (
+            <div className="mb-5">
+              <h1 className="text-xl font-semibold text-slate-900 sm:text-2xl">{title}</h1>
+              {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
+            </div>
+          )}
+          {children}
+        </main>
         {!fillHeight && (
           <footer className="border-t border-line px-6 py-4 text-xs text-slate-500">
             {t("brand.demoDisclaimer")}
