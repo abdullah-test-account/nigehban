@@ -4,9 +4,14 @@ import MarketingNav, { Footer } from "@/components/MarketingNav";
 import { Card } from "@/components/ui/primitives";
 import { Search, ShieldCheck, Bot, FileSearch, PenLine, BadgeCheck, BookOpen, Bookmark, History, ArrowRight } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
+import PublicRedirect from "@/components/PublicRedirect";
+import { PUBLIC_SITE_HIDDEN } from "@/lib/site";
 
 export default function Features() {
   const { t } = useLanguage();
+  // Temporary (2026-12-08): public site hidden — redirect to the app.
+  // Set PUBLIC_SITE_HIDDEN=false in lib/site.ts to unhide this page.
+  if (PUBLIC_SITE_HIDDEN) return <PublicRedirect />;
   const GROUPS = [
     { title: t("features.g1t"), items: [
       { icon: Search, t: t("features.i1t"), b: t("features.i1b") },

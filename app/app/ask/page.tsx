@@ -234,9 +234,9 @@ export default function AskPage() {
   );
 
   return (
-    <AppShell title={t("ask.title")} subtitle={t("ask.subtitle")}>
-      <div className="flex gap-5">
-        <aside className="hidden w-72 shrink-0 rounded-lg border border-line bg-white shadow-card lg:block">{convList}</aside>
+    <AppShell title={t("ask.title")} subtitle={t("ask.subtitle")} fillHeight>
+      <div className="flex min-h-0 flex-1 gap-5">
+        <aside className="hidden min-h-0 w-72 shrink-0 rounded-lg border border-line bg-white shadow-card lg:block">{convList}</aside>
         {sidebarOpen && (
           <div className="fixed inset-0 z-50 lg:hidden">
             <div className="absolute inset-0 bg-ink-950/50" onClick={() => setSidebarOpen(false)} />
@@ -248,28 +248,25 @@ export default function AskPage() {
             </aside>
           </div>
         )}
-        <div className="min-w-0 flex-1">
-          <div className="mb-4 flex flex-wrap items-center gap-2 lg:hidden">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div className="mb-3 flex shrink-0 flex-wrap items-center gap-2 lg:hidden">
             <Button variant="outline" className="min-h-[44px]" onClick={() => setSidebarOpen(true)}><MessageSquareText className="h-4 w-4" /> {t("ask.conversationsBtn")}</Button>
             <Button variant="outline" className="min-h-[44px]" onClick={newConversation}><Plus className="h-4 w-4" /> {t("common.new")}</Button>
             <LanguageSwitcher className="ms-auto [&>button]:h-11" />
           </div>
 
+          {/* Chat layout (2026-12-08): the page itself never scrolls. The step
+              strip is fixed at the top, the composer is fixed at the bottom,
+              and ONLY the conversation area in between scrolls internally. */}
+          <div className="shrink-0">{stepIndicator}</div>
+          <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto pe-1">
           {!active || active.messages.length === 0 ? (
             <div className="rounded-lg border border-line bg-white p-6 shadow-card sm:p-8">
               <div className="flex items-center gap-3">
                 <span className="flex h-11 w-11 items-center justify-center rounded-md bg-ink-900 text-white"><Sparkles className="h-5 w-5" /></span>
                 <div><h2 className="text-lg font-semibold text-slate-900">{t("ask.heroTitle")}</h2><p className="text-sm text-slate-500">{t("ask.heroSub")}</p></div>
               </div>
-              <div className="mt-6">{stepIndicator}</div>
-              <form onSubmit={(e) => { e.preventDefault(); submit(input); }} className="mt-6">
-                <label htmlFor="ask-input" className="sr-only">{t("ask.askLabel")}</label>
-                <div className="flex gap-2">
-                  <Input id="ask-input" value={input} onChange={(e) => setInput(e.target.value)} placeholder={t("ask.inputPlaceholder")} className="h-12 min-w-0 text-[15px]" />
-                  <Button type="submit" size="lg" className="shrink-0" disabled={!input.trim() || stage >= 0}><Send className="h-4 w-4" /> {t("common.ask")}</Button>
-                </div>
-              </form>
-              {suggestedChips}
+              <div className="mt-6">{suggestedChips}</div>
               <details className="mt-4 rounded-md border border-line bg-slate-50 px-4 py-3 text-sm text-slate-700">
                 <summary className="cursor-pointer font-medium text-slate-900">{t("ask.howItWorksTitle")}</summary>
                 <p className="mt-2 leading-relaxed">{t("ask.howItWorksBody")}</p>
@@ -321,18 +318,18 @@ export default function AskPage() {
                 </div>
               )}
 
-              {stepIndicator}
               {suggestedChips}
-              <form onSubmit={(e) => { e.preventDefault(); submit(input); }} className="sticky bottom-3">
-                <div className="flex gap-2 rounded-lg border border-line bg-white p-2 shadow-card">
-                  <label htmlFor="ask-followup" className="sr-only">{t("ask.followupLabel")}</label>
-                  <Input id="ask-followup" value={input} onChange={(e) => setInput(e.target.value)} placeholder={t("ask.followupPlaceholder")} className="min-w-0 border-0" disabled={stage >= 0} />
-                  <Button type="submit" className="shrink-0" disabled={!input.trim() || stage >= 0}><Send className="h-4 w-4" /> {t("common.send")}</Button>
-                </div>
-              </form>
               <div ref={bottomRef} />
             </div>
           )}
+          </div>
+          <form onSubmit={(e) => { e.preventDefault(); submit(input); }} className="mt-3 shrink-0">
+            <div className="flex gap-2 rounded-lg border border-line bg-white p-2 shadow-card">
+              <label htmlFor="ask-input" className="sr-only">{t("ask.askLabel")}</label>
+              <Input id="ask-input" value={input} onChange={(e) => setInput(e.target.value)} placeholder={active && active.messages.length > 0 ? t("ask.followupPlaceholder") : t("ask.inputPlaceholder")} className="h-12 min-w-0 border-0 text-[15px]" disabled={stage >= 0} />
+              <Button type="submit" size="lg" className="shrink-0" disabled={!input.trim() || stage >= 0}><Send className="h-4 w-4" /> {active && active.messages.length > 0 ? t("common.send") : t("common.ask")}</Button>
+            </div>
+          </form>
         </div>
       </div>
     </AppShell>

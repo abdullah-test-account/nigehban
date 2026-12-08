@@ -36,7 +36,7 @@ function SidebarContent({ onNavigate, showLanguage = false }: { onNavigate?: () 
       <Link href="/app" onClick={onNavigate} className="flex items-center gap-2.5 border-b border-line px-5 py-4">
         <span className="flex h-9 w-9 items-center justify-center rounded-md bg-ink-900 text-white"><Scale className="h-5 w-5" /></span>
         <span className="leading-none">
-          <span className="block text-[17px] font-bold tracking-tight text-ink-900">{t("brand.name")}</span>
+          <span className="block text-[17px] font-bold tracking-tight text-ink-900 dark:text-white">{t("brand.name")}</span>
           <span className="mt-0.5 block text-[10px] font-medium uppercase tracking-[0.14em] text-brand">{t("brand.legalAssistant")}</span>
         </span>
       </Link>
@@ -47,27 +47,30 @@ function SidebarContent({ onNavigate, showLanguage = false }: { onNavigate?: () 
           ) : (
             <Link key={item.href} href={item.href!} onClick={onNavigate} aria-current={pathname === item.href ? "page" : undefined}
               className={cn("mb-0.5 flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
-                pathname === item.href ? "bg-ink-900 text-white" : "text-slate-700 hover:bg-slate-100")}>
+                pathname === item.href ? "bg-ink-900 text-white" : "text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-slate-100")}>
               <item.icon className="h-4 w-4 shrink-0" />{item.label}
             </Link>
           )
         )}
       </nav>
-      <div className="border-t border-line p-4">
+      <div className="border-t border-line p-3">
         {showLanguage && (
           <div className="mb-3 flex justify-start"><LanguageSwitcher /></div>
         )}
-        <div className="rounded-md bg-brand-light p-3">
-          <p className="flex items-center gap-1.5 text-xs font-semibold text-ink-900"><ShieldCheck className="h-3.5 w-3.5 text-brand" /> {t("nav.securityStatus")}</p>
-          <p className="mt-1 text-xs leading-relaxed text-slate-600">{t("nav.securityStatusText")}</p>
-          <Link href="/app/security" onClick={onNavigate} className="mt-2 inline-block text-xs font-medium text-brand hover:text-brand-dark">{t("nav.viewSecurityCentre")}</Link>
-        </div>
+        {/* Slim security strip (2026-12-08): the old three-line badge took ~110px
+            and squeezed the nav. One row, ~40px tall; the full text lives in the
+            tooltip, and it links to the security centre. */}
+        <Link href="/app/security" onClick={onNavigate} title={t("nav.securityStatusText")} aria-label={t("nav.securityStatusText")} className="flex h-10 items-center gap-1.5 rounded-md border border-line bg-brand-light px-2 transition-colors hover:border-brand">
+          <ShieldCheck className="h-4 w-4 shrink-0 text-brand" />
+          <span className="truncate text-[11px] font-semibold text-slate-900">{t("dashboard.allAgents")}</span>
+          <span className="ms-auto shrink-0 rounded-full bg-brand px-1.5 py-0.5 text-[10px] font-bold text-white">22 {t("dashboard.secBlocked")}</span>
+        </Link>
       </div>
     </div>
   );
 }
 
-export default function AppShell({ children, title, subtitle }: { children: ReactNode; title: string; subtitle?: string }) {
+export default function AppShell({ children, title, subtitle, fillHeight = false }: { children: ReactNode; title: string; subtitle?: string; fillHeight?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const toast = useToast();
@@ -119,11 +122,14 @@ export default function AppShell({ children, title, subtitle }: { children: Reac
   const signOut = () => {
     localStorage.removeItem(KEYS.user);
     toast(t("shell.signedOut"), t("shell.signedOutBody"), "info");
-    router.push("/");
+    router.push("/auth/sign-in");
   };
 
   return (
-    <div className="min-h-screen bg-paper">
+    // fillHeight (used by the Ask chat page): the shell fills exactly one
+    // viewport (h-dvh, no page scroll) and the page's own content area
+    // scrolls internally. Other pages keep the normal scrolling layout.
+    <div className={cn("bg-paper", fillHeight ? "flex h-dvh flex-col overflow-hidden" : "min-h-screen")}>
       <a href="#main-content" className="skip-link">{t("shellUx.skipToMain")}</a>
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 start-0 z-40 hidden w-64 border-e border-line bg-white lg:block"><SidebarContent /></aside>
@@ -135,15 +141,18 @@ export default function AppShell({ children, title, subtitle }: { children: Reac
           <button className="absolute end-4 top-4 flex h-11 w-11 items-center justify-center rounded-md bg-white text-slate-700 shadow-sm" onClick={() => setMobileOpen(false)} aria-label={t("shell.closeMenu")}><X className="h-5 w-5" /></button>
         </div>
       )}
-      <div className="lg:ps-64">
-        <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur">
+      <div className={cn("lg:ps-64", fillHeight && "flex min-h-0 flex-1 flex-col")}>
+        {/* Header: bg-white/95 (not bg-white) is why dark mode never darkened
+            it — the global .dark .bg-white override does not match the /95
+            variant. The explicit dark: background below fixes that. */}
+        <header className="sticky top-0 z-30 shrink-0 border-b border-line bg-white/95 backdrop-blur dark:bg-[#101F33]/95">
           <div className="flex h-16 items-center gap-3 px-4 sm:px-6">
-            <button className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100 lg:hidden" onClick={() => setMobileOpen(true)} aria-label={t("shell.openMenu")} aria-expanded={mobileOpen} aria-haspopup="true" aria-controls="mobile-drawer"><Menu className="h-5 w-5" /></button>
+            <button className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 lg:hidden" onClick={() => setMobileOpen(true)} aria-label={t("shell.openMenu")} aria-expanded={mobileOpen} aria-haspopup="true" aria-controls="mobile-drawer"><Menu className="h-5 w-5" /></button>
             <div className="min-w-0 flex-1">
               <h1 className="truncate font-sans text-lg font-semibold text-slate-900">{title}</h1>
               {subtitle && <p className="hidden truncate text-xs text-slate-500 sm:block">{subtitle}</p>}
             </div>
-            <button onClick={toggleDark} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100" aria-label={dark ? t("shellUx.lightMode") : t("shellUx.darkMode")} aria-pressed={dark}>
+            <button onClick={toggleDark} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-slate-200" aria-label={dark ? t("shellUx.lightMode") : t("shellUx.darkMode")} aria-pressed={dark}>
               {dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
             </button>
             <LanguageSwitcher className="hidden md:flex" />
@@ -152,7 +161,7 @@ export default function AppShell({ children, title, subtitle }: { children: Reac
               <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("library.searchPlaceholder")} aria-label={t("library.searchAria")} className="h-9 w-56 rounded-md border border-line bg-white ps-9 pe-3 text-sm placeholder:text-slate-500 lg:w-72" />
             </form>
             <div className="relative" ref={notifRef}>
-              <button onClick={() => { setNotifOpen(!notifOpen); setUserOpen(false); }} className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100" aria-label={t("shell.notificationsUnread", { count: unread })} aria-expanded={notifOpen} aria-haspopup="true" aria-controls="header-notifications">
+              <button onClick={() => { setNotifOpen(!notifOpen); setUserOpen(false); }} className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-slate-200" aria-label={t("shell.notificationsUnread", { count: unread })} aria-expanded={notifOpen} aria-haspopup="true" aria-controls="header-notifications">
                 <Bell className="h-5 w-5" />
                 {unread > 0 && <span className="absolute end-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white">{unread}</span>}
               </button>
@@ -164,19 +173,19 @@ export default function AppShell({ children, title, subtitle }: { children: Reac
                   </div>
                   <div className="max-h-80 overflow-y-auto">
                     {notifications.slice(0, 6).map((n) => (
-                      <Link key={n.id} href="/app/notifications" onClick={() => setNotifOpen(false)} className="block border-b border-slate-100 px-4 py-3 hover:bg-slate-50">
+                      <Link key={n.id} href="/app/notifications" onClick={() => setNotifOpen(false)} className="block border-b border-line px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800">
                         <p className="break-words text-sm font-medium text-slate-900">{n.title} {!n.read && <span className="ms-1 inline-block h-2 w-2 rounded-full bg-brand align-middle" />}</p>
                         <p className="mt-0.5 break-words text-xs leading-relaxed text-slate-500">{n.body}</p>
                         <p className="mt-1 text-[11px] text-slate-500">{n.time}</p>
                       </Link>
                     ))}
                   </div>
-                  <Link href="/app/notifications" onClick={() => setNotifOpen(false)} className="block px-4 py-3 text-center text-sm font-medium text-brand hover:bg-slate-50">{t("nav.viewAllNotifications")}</Link>
+                  <Link href="/app/notifications" onClick={() => setNotifOpen(false)} className="block px-4 py-3 text-center text-sm font-medium text-brand hover:bg-slate-50 dark:hover:bg-slate-800">{t("nav.viewAllNotifications")}</Link>
                 </div>
               )}
             </div>
             <div className="relative" ref={userRef}>
-              <button onClick={() => { setUserOpen(!userOpen); setNotifOpen(false); }} className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-slate-100" aria-label={t("shell.userMenu")} aria-expanded={userOpen} aria-haspopup="true" aria-controls="header-user-menu">
+              <button onClick={() => { setUserOpen(!userOpen); setNotifOpen(false); }} className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label={t("shell.userMenu")} aria-expanded={userOpen} aria-haspopup="true" aria-controls="header-user-menu">
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-ink-900 text-xs font-bold text-white">{(user?.name || t("nav.guestUser")).split(" ").map((w) => w[0]).slice(0, 2).join("")}</span>
                 <span className="hidden text-start sm:block"><span className="block text-sm font-medium leading-tight text-slate-900">{user?.name || t("nav.guestUser")}</span><span className="block text-[11px] leading-tight text-slate-500">{t("nav.demoAccount")}</span></span>
                 <ChevronDown className="hidden h-4 w-4 text-slate-500 sm:block" />
@@ -184,9 +193,9 @@ export default function AppShell({ children, title, subtitle }: { children: Reac
               {userOpen && (
                 <div id="header-user-menu" className="absolute end-0 mt-2 w-[min(92vw,14rem)] rounded-lg border border-line bg-white py-1 shadow-card">
                   <div className="border-b border-line px-4 py-3"><p className="text-sm font-semibold text-slate-900">{user?.name || t("nav.guestUser")}</p><p className="truncate text-xs text-slate-500">{user?.email || "guest@merahaq.pk"}</p></div>
-                  <Link href="/app/settings" onClick={() => setUserOpen(false)} className="flex items-center gap-2 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50"><User className="h-4 w-4" /> {t("nav.profileSettings")}</Link>
-                  <Link href="/app/saved" onClick={() => setUserOpen(false)} className="flex items-center gap-2 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50"><Bookmark className="h-4 w-4" /> {t("nav.saved")}</Link>
-                  <button onClick={signOut} className="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50"><LogOut className="h-4 w-4" /> {t("nav.signOut")}</button>
+                  <Link href="/app/settings" onClick={() => setUserOpen(false)} className="flex items-center gap-2 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"><User className="h-4 w-4" /> {t("nav.profileSettings")}</Link>
+                  <Link href="/app/saved" onClick={() => setUserOpen(false)} className="flex items-center gap-2 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"><Bookmark className="h-4 w-4" /> {t("nav.saved")}</Link>
+                  <button onClick={signOut} className="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950"><LogOut className="h-4 w-4" /> {t("nav.signOut")}</button>
                 </div>
               )}
             </div>
@@ -201,10 +210,12 @@ export default function AppShell({ children, title, subtitle }: { children: Reac
             </ol>
           </nav>
         )}
-        <main id="main-content" className="mx-auto max-w-7xl px-4 py-6 sm:px-6">{children}</main>
-        <footer className="border-t border-line px-6 py-4 text-xs text-slate-500">
-          {t("brand.demoDisclaimer")}
-        </footer>
+        <main id="main-content" className={fillHeight ? "flex min-h-0 flex-1 flex-col px-4 py-4 sm:px-6" : "mx-auto max-w-7xl px-4 py-6 sm:px-6"}>{children}</main>
+        {!fillHeight && (
+          <footer className="border-t border-line px-6 py-4 text-xs text-slate-500">
+            {t("brand.demoDisclaimer")}
+          </footer>
+        )}
       </div>
     </div>
   );

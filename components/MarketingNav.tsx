@@ -18,7 +18,7 @@ const LINKS = [
 export function Logo({ dark = false }: { dark?: boolean }) {
   const { t } = useLanguage();
   return (
-    <Link href="/" className="flex shrink-0 items-center gap-2.5">
+    <Link href="/app" className="flex shrink-0 items-center gap-2.5">
       <span className="flex h-9 w-9 items-center justify-center rounded-md bg-ink-900 text-white"><Scale className="h-5 w-5" /></span>
       <span className="leading-none">
         <span className={cn("block text-[17px] font-bold tracking-tight", dark ? "text-white" : "text-ink-900")}>{t("brand.name")}</span>

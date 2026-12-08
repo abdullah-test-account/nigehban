@@ -3,9 +3,14 @@ import MarketingNav, { Footer } from "@/components/MarketingNav";
 import { Card } from "@/components/ui/primitives";
 import { Scale, ShieldCheck, BookOpen, Users } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
+import PublicRedirect from "@/components/PublicRedirect";
+import { PUBLIC_SITE_HIDDEN } from "@/lib/site";
 
 export default function About() {
   const { t } = useLanguage();
+  // Temporary (2026-12-08): public site hidden — redirect to the app.
+  // Set PUBLIC_SITE_HIDDEN=false in lib/site.ts to unhide this page.
+  if (PUBLIC_SITE_HIDDEN) return <PublicRedirect />;
   const CARDS = [
     { icon: Scale, t: t("about.c1t"), b: t("about.c1b") },
     { icon: ShieldCheck, t: t("about.c2t"), b: t("about.c2b") },

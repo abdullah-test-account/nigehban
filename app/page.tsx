@@ -5,9 +5,14 @@ import { Card, Badge } from "@/components/ui/primitives";
 import { ArrowRight, ShieldCheck, Search, FileText, PenLine, BadgeCheck, Bot, Scale, BookOpen, ChevronDown, CheckCircle2, Lock, Languages, FileSearch } from "lucide-react";
 import { MOCK_ANSWERS } from "@/lib/data";
 import { useLanguage } from "@/lib/i18n";
+import PublicRedirect from "@/components/PublicRedirect";
+import { PUBLIC_SITE_HIDDEN } from "@/lib/site";
 
 export default function Home() {
   const { t } = useLanguage();
+  // Temporary (2026-12-08): public site hidden — redirect to the app.
+  // Set PUBLIC_SITE_HIDDEN=false in lib/site.ts to unhide this page.
+  if (PUBLIC_SITE_HIDDEN) return <PublicRedirect />;
   const a = MOCK_ANSWERS[0];
 
   const FEATURES = [

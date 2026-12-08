@@ -5,9 +5,14 @@ import { Card, Input, Textarea, Button } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
 import { Mail, MapPin, Clock, CheckCircle2 } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
+import PublicRedirect from "@/components/PublicRedirect";
+import { PUBLIC_SITE_HIDDEN } from "@/lib/site";
 
 export default function Contact() {
   const { t } = useLanguage();
+  // Temporary (2026-12-08): public site hidden — redirect to the app.
+  // Set PUBLIC_SITE_HIDDEN=false in lib/site.ts to unhide this page.
+  if (PUBLIC_SITE_HIDDEN) return <PublicRedirect />;
   const toast = useToast();
   const [form, setForm] = useState({ name: "", email: "", topic: "General question", message: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});

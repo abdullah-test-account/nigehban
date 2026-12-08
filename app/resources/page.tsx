@@ -6,9 +6,14 @@ import { Card, Badge, Input } from "@/components/ui/primitives";
 import { Search, BookOpen, ArrowRight } from "lucide-react";
 import { LIBRARY, LIBRARY_CATEGORIES } from "@/lib/data";
 import { useLanguage } from "@/lib/i18n";
+import PublicRedirect from "@/components/PublicRedirect";
+import { PUBLIC_SITE_HIDDEN } from "@/lib/site";
 
 export default function Resources() {
   const { t } = useLanguage();
+  // Temporary (2026-12-08): public site hidden — redirect to the app.
+  // Set PUBLIC_SITE_HIDDEN=false in lib/site.ts to unhide this page.
+  if (PUBLIC_SITE_HIDDEN) return <PublicRedirect />;
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("All");
   const filtered = LIBRARY.filter((d) => (cat === "All" || d.category === cat) && (d.title.toLowerCase().includes(q.toLowerCase()) || d.short.toLowerCase().includes(q.toLowerCase())));

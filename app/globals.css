@@ -23,6 +23,17 @@ body { @apply bg-paper text-slate-800 antialiased; font-family: Inter, system-ui
 .dark .text-slate-500 { color: #7C8DA6 !important; }
 .dark .bg-slate-50 { background-color: #16283F !important; }
 .dark .bg-slate-100 { background-color: #1A2E47 !important; }
+/* 2026-12-08 dark-mode fixes: the header used bg-white/95 and nav items use
+   hover:bg-slate-100 / hover:bg-slate-50 — neither class matches the plain
+   .bg-white / .bg-slate-100 overrides above, so in dark mode the header
+   stayed white and hovered items became a light pill with light (invisible)
+   text. These variant overrides close that gap app-wide. */
+.dark .bg-white\/95 { background-color: rgba(16,31,51,.95) !important; }
+.dark .hover\:bg-slate-100:hover { background-color: #1A2E47 !important; }
+.dark .hover\:bg-slate-50:hover { background-color: #16283F !important; }
+.dark .hover\:bg-slate-200:hover { background-color: #223A57 !important; }
+.dark .hover\:bg-red-50:hover { background-color: #3B1A1A !important; }
+.dark .text-ink-900 { color: #F1F5F9 !important; }
 /* Light panels / badge tones must stay readable in dark mode: darken the
    panel and lighten the text so light text never sits on a light panel. */
 .dark .bg-brand-light { background-color: #123B34 !important; }

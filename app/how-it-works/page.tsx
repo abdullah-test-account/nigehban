@@ -4,9 +4,14 @@ import MarketingNav, { Footer } from "@/components/MarketingNav";
 import { Card, Badge } from "@/components/ui/primitives";
 import { MessageSquareText, ShieldCheck, Search, Scale, BadgeCheck, FileText, ArrowRight } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
+import PublicRedirect from "@/components/PublicRedirect";
+import { PUBLIC_SITE_HIDDEN } from "@/lib/site";
 
 export default function HowItWorks() {
   const { t } = useLanguage();
+  // Temporary (2026-12-08): public site hidden — redirect to the app.
+  // Set PUBLIC_SITE_HIDDEN=false in lib/site.ts to unhide this page.
+  if (PUBLIC_SITE_HIDDEN) return <PublicRedirect />;
   const STEPS = [
     { icon: MessageSquareText, n: 1, t: t("howItWorks.s1t"), b: t("howItWorks.s1b") },
     { icon: ShieldCheck, n: 2, t: t("howItWorks.s2t"), b: t("howItWorks.s2b") },

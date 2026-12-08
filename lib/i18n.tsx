@@ -306,7 +306,7 @@ export function LanguageSwitcher({ className = "" }: { className?: string }) {
   const { locale, setLocale } = useLanguage();
   const base = "flex items-center rounded-md border border-line bg-white text-xs font-semibold";
   const btn = (active: boolean) =>
-    `h-8 px-3 transition-colors ${active ? "bg-ink-900 text-white" : "text-slate-600 hover:bg-slate-50"}`;
+    `h-8 px-3 transition-colors ${active ? "bg-ink-900 text-white" : "text-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800"}`;
   return (
     <div className={`${base} ${className}`} role="group" aria-label="Language / زبان">
       <button type="button" onClick={() => setLocale("en")} aria-pressed={locale === "en"} className={`${btn(locale === "en")} rounded-s-md`}>
