@@ -175,7 +175,14 @@ export default function AppShell({ children, title, subtitle, fillHeight = false
         <header className="sticky top-0 z-30 shrink-0 border-b border-line bg-white/95 backdrop-blur dark:bg-[#101F33]/95">
           <div className="flex h-16 items-center gap-3 px-4 sm:px-6">
             <button className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 lg:hidden" onClick={() => setMobileOpen(true)} aria-label={t("shell.openMenu")} aria-expanded={mobileOpen} aria-haspopup="true" aria-controls="mobile-drawer"><Menu className="h-5 w-5" /></button>
-            {/* Search: the left zone of the header. On mobile it collapses
+            {/* Page title first, then the search bar, then the controls on
+                the right. The title is dynamic per page (dashboard greeting
+                included) and truncates instead of pushing the search away. */}
+            <div className="min-w-0 max-w-24 shrink-0 sm:max-w-72 lg:max-w-xs">
+              <h1 className="truncate font-sans text-lg font-semibold text-slate-900">{title}</h1>
+              {subtitle && <p className="hidden truncate text-xs text-slate-500 sm:block">{subtitle}</p>}
+            </div>
+            {/* Search: the middle zone of the header. On mobile it collapses
                 to a search icon that opens a full-width row below. */}
             <form onSubmit={doSearch} className="relative hidden min-w-0 flex-1 md:block">
               <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
@@ -248,19 +255,7 @@ export default function AppShell({ children, title, subtitle, fillHeight = false
             </ol>
           </nav>
         )}
-        <main id="main-content" className={fillHeight ? "flex min-h-0 flex-1 flex-col px-4 py-4 sm:px-6" : "mx-auto max-w-7xl px-4 py-6 sm:px-6"}>
-          {/* Page heading lives in the page content now, not in the header:
-              the header's left zone is the search bar. On the dashboard this
-              is the "Welcome back, Guest" greeting. The Ask chat page
-              (fillHeight) keeps its own in-page hero and skips this. */}
-          {!fillHeight && (
-            <div className="mb-5">
-              <h1 className="text-xl font-semibold text-slate-900 sm:text-2xl">{title}</h1>
-              {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
-            </div>
-          )}
-          {children}
-        </main>
+        <main id="main-content" className={fillHeight ? "flex min-h-0 flex-1 flex-col px-4 py-4 sm:px-6" : "mx-auto max-w-7xl px-4 py-6 sm:px-6"}>{children}</main>
         {!fillHeight && (
           <footer className="border-t border-line px-6 py-4 text-xs text-slate-500">
             {t("brand.demoDisclaimer")}
