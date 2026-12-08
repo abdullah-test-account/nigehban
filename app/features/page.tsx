@@ -26,14 +26,14 @@ export default function Features() {
   ];
   return (
     <div className="min-h-screen bg-white"><MarketingNav />
-      <section className="border-b border-line bg-paper"><div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
+      <section className="border-b border-line bg-paper"><div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 sm:py-20">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand">{t("features.eyebrow")}</p>
         <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight text-ink-900 sm:text-4xl">{t("features.title")}</h1>
         <p className="mt-5 text-lg leading-relaxed text-slate-600">{t("features.sub")}</p>
       </div></section>
       {GROUPS.map((g) => (
-        <section key={g.title} className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-          <h2 className="text-xl font-semibold text-ink-900">{g.title}</h2>
+        <section key={g.title} className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16">
+          <h2 className="text-2xl font-semibold text-ink-900">{g.title}</h2>
           <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {g.items.map((f) => (
               <Card key={f.t} className="p-6"><div className="flex h-11 w-11 items-center justify-center rounded-md bg-ink-900 text-white"><f.icon className="h-5 w-5" /></div><h3 className="mt-4 font-semibold text-slate-900">{f.t}</h3><p className="mt-2 text-sm leading-relaxed text-slate-600">{f.b}</p></Card>
@@ -41,8 +41,8 @@ export default function Features() {
           </div>
         </section>
       ))}
-      <section className="border-t border-line bg-paper"><div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 py-12 sm:px-6 md:flex-row md:items-center">
-        <div><h2 className="text-2xl font-semibold text-ink-900">{t("features.ctaTitle")}</h2><p className="mt-1 text-slate-600">{t("features.ctaSub")}</p></div>
+      <section className="border-t border-line bg-paper"><div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 py-14 sm:px-6 sm:py-16 md:flex-row md:items-center">
+        <div><h2 className="text-2xl font-semibold text-ink-900 sm:text-3xl">{t("features.ctaTitle")}</h2><p className="mt-1 text-slate-600">{t("features.ctaSub")}</p></div>
         <Link href="/app" className="inline-flex h-11 items-center gap-2 rounded-md bg-brand px-5 text-sm font-medium text-white hover:bg-brand-dark">{t("nav.openApp")} <ArrowRight className="h-4 w-4 rtl:-scale-x-100" /></Link>
       </div></section>
       <Footer />

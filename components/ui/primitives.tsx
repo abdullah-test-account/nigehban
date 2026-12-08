@@ -1,5 +1,6 @@
 "use client";
 import { type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes, forwardRef } from "react";
+import { TrendingDown, TrendingUp, Minus } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function Button({ className, variant = "primary", size = "md", ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "outline" | "ghost" | "danger" | "dark"; size?: "sm" | "md" | "lg" }) {
@@ -12,14 +13,14 @@ export function Button({ className, variant = "primary", size = "md", ...props }
     danger: "bg-red-600 text-white hover:bg-red-700",
   };
   const sizes = { sm: "h-8 px-3 text-xs", md: "h-10 px-4 text-sm", lg: "h-11 px-5 text-sm" };
-  return <button className={cn("inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50", variants[variant], sizes[size], className)} {...props} />;
+  return <button className={cn("inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium transition-colors disabled:cursor-not-allowed disabled:border-transparent disabled:bg-slate-200 disabled:text-slate-500 disabled:hover:bg-slate-200", variants[variant], sizes[size], className)} {...props} />;
 }
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...props }, ref) {
-  return <input ref={ref} className={cn("h-10 w-full rounded-md border border-line bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400", className)} {...props} />;
+  return <input ref={ref} className={cn("h-10 w-full rounded-md border border-line bg-white px-3 text-sm text-slate-900 placeholder:text-slate-500", className)} {...props} />;
 });
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea({ className, ...props }, ref) {
-  return <textarea ref={ref} className={cn("w-full rounded-md border border-line bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400", className)} {...props} />;
+  return <textarea ref={ref} className={cn("w-full rounded-md border border-line bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500", className)} {...props} />;
 });
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
@@ -28,7 +29,7 @@ export function Card({ className, children }: { className?: string; children: Re
 export function CardHeader({ title, sub, action }: { title: string; sub?: string; action?: ReactNode }) {
   return (
     <div className="flex flex-col gap-3 border-b border-line px-5 py-4 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-      <div className="min-w-0"><h3 className="text-[15px] font-semibold text-slate-900">{title}</h3>{sub && <p className="mt-0.5 text-xs text-slate-500">{sub}</p>}</div>
+      <div className="min-w-0"><h2 className="text-[15px] font-semibold text-slate-900">{title}</h2>{sub && <p className="mt-0.5 text-xs text-slate-500">{sub}</p>}</div>
       {action && <div className="w-full shrink-0 sm:w-auto">{action}</div>}
     </div>
   );
@@ -53,14 +54,21 @@ export function EmptyState({ icon, title, body, action }: { icon: ReactNode; tit
     </div>
   );
 }
-export function Stat({ label, value, delta, icon }: { label: string; value: string; delta?: string; icon: ReactNode }) {
+export function Stat({ label, value, delta, trend, icon }: { label: string; value: string; delta?: string; trend?: "up" | "down" | "flat"; icon: ReactNode }) {
   return (
     <Card className="p-5">
       <div className="flex items-start justify-between">
         <div>
           <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
           <p className="mt-2 text-[28px] font-semibold leading-none text-slate-900">{value}</p>
-          {delta && <p className="mt-2 text-xs text-slate-500">{delta}</p>}
+          {delta && (trend ? (
+            <p className="mt-2 flex items-center gap-1 text-xs font-medium text-emerald-700">
+              {trend === "up" ? <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" /> : trend === "down" ? <TrendingDown className="h-3.5 w-3.5" aria-hidden="true" /> : <Minus className="h-3.5 w-3.5" aria-hidden="true" />}
+              {delta}
+            </p>
+          ) : (
+            <p className="mt-2 text-xs text-slate-500">{delta}</p>
+          ))}
         </div>
         <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-light text-brand">{icon}</div>
       </div>

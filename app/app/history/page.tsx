@@ -23,11 +23,21 @@ export default function HistoryPage() {
   const toast = useToast();
   const { t } = useLanguage();
   const [items, setItems] = useState(SEED_ACTIVITY);
+  const [isSeeded, setIsSeeded] = useState(true);
+  const [confirmingClear, setConfirmingClear] = useState(false);
   const [q, setQ] = useState("");
   const [kind, setKind] = useState("All");
   const [sortDesc, setSortDesc] = useState(true);
 
-  useEffect(() => { setItems(load(KEYS.activity, SEED_ACTIVITY)); }, []);
+  useEffect(() => {
+    // Seed items are a fallback only when no real activity has ever been
+    // logged (no stored key). Once logActivity has written anything — even
+    // an empty list after clearing — the stored log is the truth.
+    let stored: string | null = null;
+    try { stored = localStorage.getItem(KEYS.activity); } catch { /* ignore */ }
+    if (stored === null) { setItems(SEED_ACTIVITY); setIsSeeded(true); }
+    else { setItems(load(KEYS.activity, [])); setIsSeeded(false); }
+  }, []);
 
   const kinds = useMemo(() => ["All", ...Array.from(new Set(items.map((i) => i.kind)))], [items]);
   const filtered = useMemo(() => {
@@ -36,8 +46,7 @@ export default function HistoryPage() {
   }, [items, q, kind, sortDesc]);
 
   const clear = () => {
-    if (!confirm(t("history.confirmClear"))) return;
-    setItems([]); save(KEYS.activity, []);
+    setItems([]); save(KEYS.activity, []); setIsSeeded(false); setConfirmingClear(false);
     toast(t("history.toastClearedTitle"), t("history.toastClearedBody"), "info");
   };
 
@@ -51,9 +60,18 @@ export default function HistoryPage() {
               {kinds.map((k) => <option key={k} value={k}>{k === "All" ? t("common.all") : t(`history.kind.${KIND_KEY[k] ?? "question"}`)}</option>)}
             </select>
             <Button variant="outline" size="sm" className="min-h-11" onClick={() => setSortDesc(!sortDesc)}>{sortDesc ? t("history.newest") : t("history.oldest")}</Button>
-            <Button variant="outline" size="sm" className="min-h-11" onClick={clear}>{t("history.clearHistory")}</Button>
+            {confirmingClear ? (
+              <span className="flex flex-wrap items-center gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-1.5">
+                <span className="text-xs font-medium text-red-800">{t("history.confirmClear")}</span>
+                <Button variant="danger" size="sm" className="min-h-11" onClick={clear}>{t("history.confirmClearYes")}</Button>
+                <Button variant="ghost" size="sm" className="min-h-11" onClick={() => setConfirmingClear(false)}>{t("common.cancel")}</Button>
+              </span>
+            ) : (
+              <Button variant="outline" size="sm" className="min-h-11" onClick={() => setConfirmingClear(true)}>{t("history.clearHistory")}</Button>
+            )}
           </div>
         </div>
+        {isSeeded && filtered.length > 0 && <p className="border-b border-line bg-amber-50 px-5 py-2.5 text-xs leading-relaxed text-amber-900" role="note">{t("history.examplesNote")}</p>}
         {filtered.length === 0 ? (
           <EmptyState icon={<HistoryIcon className="h-6 w-6" />} title={t("history.emptyTitle")} body={t("history.emptyBody")} />
         ) : (

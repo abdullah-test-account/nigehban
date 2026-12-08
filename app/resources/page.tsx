@@ -14,14 +14,14 @@ export default function Resources() {
   const filtered = LIBRARY.filter((d) => (cat === "All" || d.category === cat) && (d.title.toLowerCase().includes(q.toLowerCase()) || d.short.toLowerCase().includes(q.toLowerCase())));
   return (
     <div className="min-h-screen bg-white"><MarketingNav />
-      <section className="border-b border-line bg-paper"><div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
+      <section className="border-b border-line bg-paper"><div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 sm:py-20">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand">{t("resources.eyebrow")}</p>
         <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight text-ink-900 sm:text-4xl">{t("resources.title")}</h1>
         <p className="mt-5 text-lg leading-relaxed text-slate-600">{t("resources.intro")}</p>
       </div></section>
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16">
         <div className="flex flex-col gap-3 md:flex-row md:items-center">
-          <div className="relative flex-1"><Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("resources.searchPlaceholder")} className="ps-9" aria-label={t("resources.searchAria")} /></div>
+          <div className="relative flex-1"><Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" /><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("resources.searchPlaceholder")} className="ps-9" aria-label={t("resources.searchAria")} /></div>
           <div className="flex flex-wrap gap-2">
             {LIBRARY_CATEGORIES.map((c) => (
               <button key={c} onClick={() => setCat(c)} className={`rounded-full border px-3 py-1.5 text-xs font-medium ${cat === c ? "border-ink-900 bg-ink-900 text-white" : "border-line bg-white text-slate-700 hover:bg-slate-50"}`}>{c === "All" ? t("common.all") : c}</button>
@@ -38,7 +38,7 @@ export default function Resources() {
               <h3 className="mt-4 break-words font-semibold text-slate-900">{d.title}</h3>
               <p className="mt-1.5 flex-1 break-words text-sm leading-relaxed text-slate-600">{d.short}</p>
               <p className="mt-3 text-xs text-slate-500">{t("resources.meta", { category: d.category, count: d.sections.length, updated: d.updated })}</p>
-              <Link href="/app/library" className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:text-brand-dark">{t("resources.readLink")} <ArrowRight className="h-4 w-4 rtl:-scale-x-100" /></Link>
+              <Link href={`/app/library?category=${encodeURIComponent(d.category)}`} className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:text-brand-dark">{t("resources.readLink")} <ArrowRight className="h-4 w-4 rtl:-scale-x-100" /></Link>
             </Card>
           ))}
         </div>

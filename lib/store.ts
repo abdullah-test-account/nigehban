@@ -35,3 +35,17 @@ export function downloadFile(filename: string, content: string, type = "text/pla
   URL.revokeObjectURL(url);
 }
 export function fmtDate(d: Date) { return d.toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }); }
+
+// Append one real activity entry (newest first, capped at 50). Reads the raw
+// stored log — never the seeded fallback — so the first real entry replaces
+// the seed examples instead of mixing with them.
+export function logActivity(item: { kind: string; title: string; detail: string }) {
+  if (typeof window === "undefined") return;
+  try {
+    let prev: { id: string; kind: string; title: string; detail: string; time: string }[] = [];
+    const raw = localStorage.getItem(KEYS.activity);
+    if (raw) { const parsed = JSON.parse(raw); if (Array.isArray(parsed)) prev = parsed; }
+    const entry = { id: `act-${Date.now()}-${Math.floor(Math.random() * 1e6)}`, kind: item.kind, title: item.title, detail: item.detail, time: fmtDate(new Date()) };
+    localStorage.setItem(KEYS.activity, JSON.stringify([entry, ...prev].slice(0, 50)));
+  } catch { /* storage full/blocked */ }
+}

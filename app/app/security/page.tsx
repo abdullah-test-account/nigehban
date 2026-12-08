@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import AppShell from "@/components/AppShell";
 import { Card, CardHeader, Badge, Button, Textarea, Stat, EmptyState } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
@@ -20,8 +20,12 @@ function Gauge({ score }: { score: number }) {
   const angle = (score / 100) * 180;
   const x = 100 - 80 * Math.cos((angle * Math.PI) / 180);
   const y = 95 - 80 * Math.sin((angle * Math.PI) / 180);
+  // Visible text alternative for the gauge: the band name plus the 50 / 65 / 85
+  // thresholds, so a score of 64 vs 65 is visibly different.
+  const band = score >= 85 ? t("security.gaugeBandCritical") : score >= 65 ? t("security.gaugeBandHigh") : score >= 50 ? t("security.gaugeBandFlagged") : t("security.gaugeBandSafe");
   return (
-    <div className="relative mx-auto w-52">
+    <div className="mx-auto w-52">
+      <div className="relative">
       <svg viewBox="0 0 200 110" className="w-full" role="img" aria-label={t("security.gaugeAria", { score })}>
         <path d="M 20 95 A 80 80 0 0 1 180 95" fill="none" stroke="#E3E7EC" strokeWidth="14" strokeLinecap="round" />
         <path d="M 20 95 A 80 80 0 0 1 180 95" fill="none" stroke={color} strokeWidth="14" strokeLinecap="round" strokeDasharray={`${(score / 100) * 251.2} 251.2`} />
@@ -29,6 +33,17 @@ function Gauge({ score }: { score: number }) {
         <circle cx="100" cy="95" r="6" fill="#0B1F3A" />
       </svg>
       <div className="absolute inset-x-0 bottom-0 text-center"><p className="text-3xl font-bold text-slate-900">{score}<span className="text-base text-slate-400">/100</span></p><p className="text-xs text-slate-500">{t("security.riskScoreLabel")}</p></div>
+      </div>
+      <p className="mt-2 text-center text-sm font-medium text-slate-800">{band}</p>
+      <div className="relative mt-3 h-2 overflow-hidden rounded-full" dir="ltr" aria-hidden="true">
+        <span className="absolute inset-y-0 start-0 bg-emerald-500" style={{ width: "50%" }} />
+        <span className="absolute inset-y-0 bg-amber-400" style={{ left: "50%", width: "15%" }} />
+        <span className="absolute inset-y-0 bg-orange-500" style={{ left: "65%", width: "20%" }} />
+        <span className="absolute inset-y-0 bg-red-600" style={{ left: "85%", width: "15%" }} />
+        <span className="absolute top-[-2px] h-3 w-[3px] -translate-x-1/2 rounded bg-ink-900" style={{ left: `${score}%` }} />
+      </div>
+      <div className="mt-1 flex justify-between text-[10px] font-medium text-slate-500" dir="ltr"><span>0</span><span>50</span><span>65</span><span>85</span><span>100</span></div>
+      <p className="mt-1.5 text-center text-[11px] leading-relaxed text-slate-500">{t("security.gaugeScaleNote")}</p>
     </div>
   );
 }
@@ -44,9 +59,25 @@ export default function SecurityPage() {
   const [detail, setDetail] = useState<SecurityEvent | null>(null);
   const [scanning, setScanning] = useState(false);
   const [hydrated, setHydrated] = useState(false);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const lastFocusedRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => { setHistory(load(KEYS.securityHistory, SEED_SECURITY_EVENTS)); setHydrated(true); }, []);
   useEffect(() => { if (hydrated) save(KEYS.securityHistory, history); }, [history, hydrated]);
+
+  // Drawer focus management: focus moves into the drawer on open, Escape closes
+  // it, and focus returns to the button that opened it.
+  useEffect(() => {
+    if (!detail) return;
+    lastFocusedRef.current = document.activeElement as HTMLElement | null;
+    closeBtnRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setDetail(null); };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      lastFocusedRef.current?.focus?.();
+    };
+  }, [detail]);
 
   const stats = useMemo(() => {
     const blocked = history.filter((h) => h.verdict === "blocked").length;
@@ -105,7 +136,7 @@ export default function SecurityPage() {
               <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{t("security.examplesHeading")}</p>
               <div className="flex flex-wrap gap-2">
                 {EXAMPLE_PROMPTS.map((ex, i) => (
-                  <button key={ex.label} onClick={() => setInput(ex.text)} className={cn("min-h-[40px] rounded-full border px-3.5 py-2 text-xs font-medium", ex.kind === "malicious" ? "border-red-200 bg-red-50 text-red-700 hover:bg-red-100" : "border-line bg-white text-slate-700 hover:bg-slate-50")}>
+                  <button key={ex.label} onClick={() => { setInput(ex.text); runDetection(ex.text); }} className={cn("min-h-[40px] rounded-full border px-3.5 py-2 text-xs font-medium", ex.kind === "malicious" ? "border-red-200 bg-red-50 text-red-700 hover:bg-red-100" : "border-line bg-white text-slate-700 hover:bg-slate-50")}>
                     {t(`security.example${i}`)}
                   </button>
                 ))}
@@ -126,6 +157,16 @@ export default function SecurityPage() {
               </div>
               <div className="rounded-md bg-slate-50 p-3.5 text-sm leading-relaxed text-slate-700"><strong className="text-slate-900">{t("security.detectedLabel")} </strong>{result.d.explanation}</div>
               <div className="rounded-md bg-slate-50 p-3.5 text-sm leading-relaxed text-slate-700"><strong className="text-slate-900">{t("security.actionLabel")} </strong>{result.d.action}</div>
+              <div className="rounded-md border border-line bg-white p-3.5">
+                <p className="text-sm font-semibold text-slate-900">{t("security.meaningTitle")}</p>
+                <p className="mt-1 text-sm leading-relaxed text-slate-700">{t(`security.meaning.${result.d.verdict}`)}</p>
+              </div>
+              <div className="rounded-md border border-line bg-white p-3.5">
+                <p className="text-sm font-semibold text-slate-900">{t("security.actionsTitle")}</p>
+                <ul className="mt-1.5 list-disc space-y-1 ps-5 text-sm leading-relaxed text-slate-700">
+                  {t(`security.nextActions.${result.d.verdict}`).split("\n").map((a, i) => <li key={i}>{a}</li>)}
+                </ul>
+              </div>
               {result.d.matched.length > 0 && <p className="text-xs text-slate-500">{t("security.matchedLabel")} {result.d.matched.join(", ")}</p>}
               <p className="rounded-md border border-line bg-white p-3 text-xs italic leading-relaxed text-slate-600">“{result.text}”</p>
             </div>
@@ -174,7 +215,7 @@ export default function SecurityPage() {
           <aside className="relative w-full max-w-md overflow-y-auto bg-white p-6 shadow-xl">
             <div className="flex items-start justify-between">
               <h2 className="text-lg font-semibold text-slate-900">{t("security.detailTitle")}</h2>
-              <button onClick={() => setDetail(null)} aria-label={t("common.close")} className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-slate-500 hover:bg-slate-100"><X className="h-5 w-5" /></button>
+              <button ref={closeBtnRef} onClick={() => setDetail(null)} aria-label={t("common.close")} className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-slate-500 hover:bg-slate-100"><X className="h-5 w-5" /></button>
             </div>
             <div className="mt-5 space-y-4 text-sm">
               <div><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t("security.detailTime")}</p><p className="mt-1 text-slate-800">{detail.time}</p></div>

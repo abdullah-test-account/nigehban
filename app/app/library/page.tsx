@@ -6,7 +6,7 @@ import AppShell from "@/components/AppShell";
 import { Card, Badge, Input, EmptyState } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
 import { LIBRARY, LIBRARY_CATEGORIES } from "@/lib/data";
-import { load, save, KEYS } from "@/lib/store";
+import { load, save, KEYS, logActivity } from "@/lib/store";
 import { BookOpen, Bookmark, Clock, X, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/lib/i18n";
@@ -35,6 +35,9 @@ function LibraryInner() {
   const [showBookmarkedOnly, setShowBookmarkedOnly] = useState(false);
 
   useEffect(() => { setBookmarks(load(KEYS.bookmarks, [])); setRecent(load("merahaq-recent-lib", [])); }, []);
+  // Header searches land on this page with ?q= — keep the search box in sync
+  // when the param changes (e.g. searching again while already here).
+  useEffect(() => { setQ(params.get("q") || ""); }, [params]);
   useEffect(() => { save(KEYS.bookmarks, bookmarks); }, [bookmarks]);
   useEffect(() => { save("merahaq-recent-lib", recent); }, [recent]);
 
@@ -51,9 +54,12 @@ function LibraryInner() {
   const toggleBookmark = (id: string) => {
     setBookmarks((prev) => {
       if (prev.includes(id)) { toast(t("library.toastRemovedTitle"), t("library.toastRemovedBody"), "info"); return prev.filter((x) => x !== id); }
+      const doc = LIBRARY.find((d) => d.id === id);
+      if (doc) logActivity({ kind: "Document", title: doc.title, detail: "Law bookmarked in the Library" });
       toast(t("library.toastBookmarkedTitle"), t("library.toastBookmarkedBody")); return [...prev, id];
     });
   };
+  const keySectionsLabel = (n: number) => n === 1 ? t("library.keySectionsOne", { n }) : t("library.keySections", { n });
   const doc = LIBRARY.find((d) => d.id === detail) || null;
   const actTitle = (id: string, enTitle: string) => locale === "ur" ? `${t(`library.act.${id}.title`)} (${enTitle})` : enTitle;
 
@@ -76,13 +82,13 @@ function LibraryInner() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-brand-light text-brand"><BookOpen className="h-5 w-5" /></div>
                   <div className="flex shrink-0 items-center gap-1">
-                    <Badge tone="slate">{d.year}</Badge>
+                    <Badge tone="slate">{t("library.yearBadge", { year: d.year })}</Badge>
                     <button onClick={() => toggleBookmark(d.id)} aria-label={bookmarks.includes(d.id) ? t("library.bookmarkAriaRemove") : t("library.bookmarkAriaAdd")} className={cn("flex min-h-11 min-w-11 items-center justify-center rounded-md p-1.5", bookmarks.includes(d.id) ? "text-brand" : "text-slate-400 hover:text-slate-700")}><Bookmark className={cn("h-4 w-4", bookmarks.includes(d.id) && "fill-current")} /></button>
                   </div>
                 </div>
                 <h3 className="mt-3 break-words font-semibold text-slate-900">{actTitle(d.id, d.title)}</h3>
                 <p className="mt-1 flex-1 break-words text-sm leading-relaxed text-slate-600">{t(`library.act.${d.id}.short`)}</p>
-                <p className="mt-3 text-xs text-slate-500">{t(`library.cat.${CAT_KEY[d.category]}`)} · {t("library.keySections", { n: d.sections.length })} · {d.updated}</p>
+                <p className="mt-3 text-xs text-slate-500">{t(`library.cat.${CAT_KEY[d.category]}`)} · {keySectionsLabel(d.sections.length)} · {d.updated}</p>
                 <button onClick={() => openDetail(d.id)} className="mt-3 inline-flex min-h-11 items-center text-start text-sm font-medium text-brand hover:text-brand-dark">{t("library.readSections")}</button>
               </Card>
             ))}
@@ -119,7 +125,7 @@ function LibraryInner() {
           <aside className="relative w-full max-w-xl overflow-y-auto bg-white p-6 shadow-xl">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <div className="flex gap-2"><Badge tone="navy">{t(`library.cat.${CAT_KEY[doc.category]}`)}</Badge><Badge tone="slate">{doc.year}</Badge></div>
+                <div className="flex gap-2"><Badge tone="navy">{t(`library.cat.${CAT_KEY[doc.category]}`)}</Badge><Badge tone="slate">{t("library.yearBadge", { year: doc.year })}</Badge></div>
                 <h2 className="mt-3 text-xl font-semibold text-slate-900">{actTitle(doc.id, doc.title)}</h2>
                 <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{t(`library.act.${doc.id}.short`)}</p>
               </div>
@@ -127,7 +133,7 @@ function LibraryInner() {
             </div>
             <div className="mt-6 flex flex-wrap gap-2">
               <button onClick={() => toggleBookmark(doc.id)} className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3 py-2 text-sm font-medium", bookmarks.includes(doc.id) ? "border-brand bg-brand-light text-brand" : "border-line text-slate-700 hover:bg-slate-50")}><Bookmark className={cn("h-4 w-4", bookmarks.includes(doc.id) && "fill-current")} /> {bookmarks.includes(doc.id) ? t("library.bookmarked") : t("library.bookmark")}</button>
-              <a href="/app/ask" className="inline-flex min-h-11 items-center rounded-md bg-brand px-3 py-2 text-sm font-medium text-white hover:bg-brand-dark">{t("library.askAbout")}</a>
+              <a href={`/app/ask?q=${encodeURIComponent(doc.title)}`} className="inline-flex min-h-11 items-center rounded-md bg-brand px-3 py-2 text-sm font-medium text-white hover:bg-brand-dark">{t("library.askAbout")}</a>
             </div>
             <h3 className="mt-7 text-sm font-semibold uppercase tracking-wide text-slate-500">{t("library.drawerSections")}</h3>
             {locale === "ur" && <p className="mt-3 rounded-md bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-600">{t("library.drawerSectionNote")}</p>}
@@ -149,5 +155,5 @@ function LibraryInner() {
 
 export default function LibraryPage() {
   const { t } = useLanguage();
-  return <Suspense fallback={<AppShell title={t("library.title")} subtitle={t("common.loading")}><p className="text-sm text-slate-500">{t("common.loading")}</p></AppShell>}><LibraryInner /></Suspense>;
+  return <Suspense fallback={<AppShell title={t("library.title")} subtitle={t("library.subtitle")}><div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-hidden="true">{[0, 1, 2, 3, 4, 5].map((i) => (<div key={i} className="rounded-lg border border-line bg-white p-5"><div className="skeleton h-10 w-10 rounded-md" /><div className="skeleton mt-3 h-4 w-3/4 rounded" /><div className="skeleton mt-2 h-3 w-full rounded" /><div className="skeleton mt-2 h-3 w-2/3 rounded" /></div>))}</div><p className="mt-4 text-sm text-slate-500">{t("common.loading")}</p></AppShell>}><LibraryInner /></Suspense>;
 }

@@ -71,7 +71,7 @@ const CORE: Dict = {
       searchPlaceholder: "Search laws, questions, documents…",
       searchAria: "Global search",
       securityStatus: "Security status",
-      securityStatusText: "All agents operational. 47 injection attempts blocked this week.",
+      securityStatusText: "All agents operational. 22 injection attempts blocked this week.",
       viewSecurityCentre: "View security centre →",
     },
     common: {
@@ -169,7 +169,7 @@ const CORE: Dict = {
       searchPlaceholder: "قوانین، سوالات، دستاویزات تلاش کریں…",
       searchAria: "عالمی تلاش",
       securityStatus: "سیکیورٹی کی صورتحال",
-      securityStatusText: "تمام ایجنٹس فعال ہیں۔ اس ہفتے 47 انجیکشن کی کوششیں روکی گئیں۔",
+      securityStatusText: "تمام ایجنٹس فعال ہیں۔ اس ہفتے 22 انجیکشن کی کوششیں روکی گئیں۔",
       viewSecurityCentre: "سیکیورٹی مرکز دیکھیں ←",
     },
     common: {

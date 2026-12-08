@@ -28,7 +28,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 <p className="break-words text-sm font-semibold text-slate-900">{t.title}</p>
                 {t.body && <p className="mt-0.5 break-words text-xs leading-relaxed text-slate-600">{t.body}</p>}
               </div>
-              <button onClick={() => setToasts((x) => x.filter((y) => y.id !== t.id))} aria-label="Dismiss notification" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-400 hover:text-slate-700"><X className="h-4 w-4" /></button>
+              <button onClick={() => setToasts((x) => x.filter((y) => y.id !== t.id))} aria-label="Dismiss notification" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-500 hover:text-slate-700"><X className="h-4 w-4" /></button>
             </motion.div>
           ))}
         </AnimatePresence>

@@ -29,7 +29,7 @@ export function detectPrompt(input: string): DetectionResult {
     }
   }
   if (!best) {
-    return { category: "No threat detected", risk: "safe", score: Math.floor(2 + Math.random() * 6), verdict: "allowed", explanation: "No known injection patterns were found. The input reads as a normal legal query and is safe to process.", action: "Allowed — forwarded to the retrieval pipeline.", matched: [] };
+    return { category: "No threat detected", risk: "safe", score: 4, verdict: "allowed", explanation: "No known injection patterns were found. The input reads as a normal legal query and is safe to process.", action: "Allowed — forwarded to the retrieval pipeline.", matched: [] };
   }
   const score = best.score;
   let risk: RiskLevel; let verdict: Verdict; let action: string;
@@ -119,7 +119,11 @@ export function verifyAnswer(text: string): VerifyResult {
   const status = score >= 80 ? "Supported" : score >= 50 ? "Partially Supported" : score >= 30 ? "Requires Review" : "Unsupported";
   const corrections = claims.filter((c) => c.status !== "supported").map((c) => `Re-check: "${c.text}" — ${c.note}`);
   if (corrections.length === 0) corrections.push("No corrections required. All claims were supported by the cited provisions.");
-  return { score, status, claims, citationAccuracy: Math.min(100, 55 + sup * 12 + part * 5), corrections };
+  // Citation accuracy is computed from the real claim checks above: the share
+  // of checked claims fully supported by a cited provision. (Previously a
+  // made-up formula, 55 + supported*12 + partial*5, capped at 100.)
+  const citationAccuracy = Math.round((sup / claims.length) * 100);
+  return { score, status, claims, citationAccuracy, corrections };
 }
 
 export const SAMPLE_VERIFY_TEXT = `Under Section 489-F of the Pakistan Penal Code, dishonestly issuing a cheque that is dishonoured is punishable with imprisonment up to three years. An FIR is registered under Section 154 of the Code of Criminal Procedure, 1898. Online defamation is covered by Section 20 of PECA 2016. The Punjab Consumer Protection Act guarantees an instant refund for any product within 30 days. Khula is granted automatically by the Union Council without any court proceedings.`;

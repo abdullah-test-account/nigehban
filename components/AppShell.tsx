@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Scale, LayoutDashboard, MessageSquareText, ShieldCheck, Bot, FileSearch, PenLine, BadgeCheck, BookOpen, Bookmark, History, Bell, Settings, Menu, X, Search, LogOut, User, ChevronDown } from "lucide-react";
+import { Scale, LayoutDashboard, MessageSquareText, ShieldCheck, Bot, FileSearch, PenLine, BadgeCheck, BookOpen, Bookmark, History, Bell, Settings, Menu, X, Search, LogOut, User, ChevronDown, Moon, Sun } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { load, save, KEYS, DEFAULT_SETTINGS } from "@/lib/store";
 import type { NotificationItem } from "@/lib/types";
@@ -43,9 +43,9 @@ function SidebarContent({ onNavigate, showLanguage = false }: { onNavigate?: () 
       <nav className="scrollbar-thin flex-1 overflow-y-auto px-3 py-4" aria-label={t("shell.navAria")}>
         {NAV.map((item, i) =>
           "section" in item ? (
-            <p key={i} className="px-3 pb-1.5 pt-4 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400 first:pt-1">{item.section}</p>
+            <p key={i} className="px-3 pb-1.5 pt-4 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 first:pt-1">{item.section}</p>
           ) : (
-            <Link key={item.href} href={item.href!} onClick={onNavigate}
+            <Link key={item.href} href={item.href!} onClick={onNavigate} aria-current={pathname === item.href ? "page" : undefined}
               className={cn("mb-0.5 flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
                 pathname === item.href ? "bg-ink-900 text-white" : "text-slate-700 hover:bg-slate-100")}>
               <item.icon className="h-4 w-4 shrink-0" />{item.label}
@@ -78,12 +78,14 @@ export default function AppShell({ children, title, subtitle }: { children: Reac
   const [search, setSearch] = useState("");
   const [user, setUser] = useState<{ name: string; email: string } | null>(null);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [dark, setDark] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
   const userRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setUser(load(KEYS.user, null));
     setNotifications(load(KEYS.notifications, SEED_NOTIFICATIONS));
+    setDark(load(KEYS.settings, DEFAULT_SETTINGS).dark);
     const onClick = (e: MouseEvent) => {
       if (notifRef.current && !notifRef.current.contains(e.target as Node)) setNotifOpen(false);
       if (userRef.current && !userRef.current.contains(e.target as Node)) setUserOpen(false);
@@ -107,6 +109,13 @@ export default function AppShell({ children, title, subtitle }: { children: Reac
     router.push(`/app/library?q=${encodeURIComponent(search.trim())}`);
     setSearch("");
   };
+  const toggleDark = () => {
+    const next = !dark;
+    setDark(next);
+    const settings = load(KEYS.settings, DEFAULT_SETTINGS);
+    save(KEYS.settings, { ...settings, dark: next });
+    document.documentElement.classList.toggle("dark", next);
+  };
   const signOut = () => {
     localStorage.removeItem(KEYS.user);
     toast(t("shell.signedOut"), t("shell.signedOutBody"), "info");
@@ -115,36 +124,40 @@ export default function AppShell({ children, title, subtitle }: { children: Reac
 
   return (
     <div className="min-h-screen bg-paper">
+      <a href="#main-content" className="skip-link">{t("shellUx.skipToMain")}</a>
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 start-0 z-40 hidden w-64 border-e border-line bg-white lg:block"><SidebarContent /></aside>
       {/* Mobile drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-ink-950/50" onClick={() => setMobileOpen(false)} />
-          <aside className="absolute inset-y-0 start-0 w-[min(88vw,18rem)] bg-white shadow-xl"><SidebarContent onNavigate={() => setMobileOpen(false)} showLanguage /></aside>
+          <aside id="mobile-drawer" className="absolute inset-y-0 start-0 w-[min(88vw,18rem)] bg-white shadow-xl"><SidebarContent onNavigate={() => setMobileOpen(false)} showLanguage /></aside>
           <button className="absolute end-4 top-4 flex h-11 w-11 items-center justify-center rounded-md bg-white text-slate-700 shadow-sm" onClick={() => setMobileOpen(false)} aria-label={t("shell.closeMenu")}><X className="h-5 w-5" /></button>
         </div>
       )}
       <div className="lg:ps-64">
         <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur">
           <div className="flex h-16 items-center gap-3 px-4 sm:px-6">
-            <button className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100 lg:hidden" onClick={() => setMobileOpen(true)} aria-label={t("shell.openMenu")} aria-expanded={mobileOpen}><Menu className="h-5 w-5" /></button>
+            <button className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100 lg:hidden" onClick={() => setMobileOpen(true)} aria-label={t("shell.openMenu")} aria-expanded={mobileOpen} aria-haspopup="true" aria-controls="mobile-drawer"><Menu className="h-5 w-5" /></button>
             <div className="min-w-0 flex-1">
-              <h1 className="truncate text-lg font-semibold text-slate-900">{title}</h1>
+              <h1 className="truncate font-sans text-lg font-semibold text-slate-900">{title}</h1>
               {subtitle && <p className="hidden truncate text-xs text-slate-500 sm:block">{subtitle}</p>}
             </div>
+            <button onClick={toggleDark} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100" aria-label={dark ? t("shellUx.lightMode") : t("shellUx.darkMode")} aria-pressed={dark}>
+              {dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+            </button>
             <LanguageSwitcher className="hidden md:flex" />
             <form onSubmit={doSearch} className="relative hidden md:block">
-              <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("nav.searchPlaceholder")} aria-label={t("nav.searchAria")} className="h-9 w-56 rounded-md border border-line bg-white ps-9 pe-3 text-sm placeholder:text-slate-400 lg:w-72" />
+              <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("library.searchPlaceholder")} aria-label={t("library.searchAria")} className="h-9 w-56 rounded-md border border-line bg-white ps-9 pe-3 text-sm placeholder:text-slate-500 lg:w-72" />
             </form>
             <div className="relative" ref={notifRef}>
-              <button onClick={() => { setNotifOpen(!notifOpen); setUserOpen(false); }} className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100" aria-label={t("shell.notificationsUnread", { count: unread })} aria-expanded={notifOpen}>
+              <button onClick={() => { setNotifOpen(!notifOpen); setUserOpen(false); }} className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100" aria-label={t("shell.notificationsUnread", { count: unread })} aria-expanded={notifOpen} aria-haspopup="true" aria-controls="header-notifications">
                 <Bell className="h-5 w-5" />
                 {unread > 0 && <span className="absolute end-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white">{unread}</span>}
               </button>
               {notifOpen && (
-                <div className="absolute end-0 mt-2 w-[min(92vw,360px)] rounded-lg border border-line bg-white shadow-card">
+                <div id="header-notifications" className="absolute end-0 mt-2 w-[min(92vw,360px)] rounded-lg border border-line bg-white shadow-card">
                   <div className="flex items-center justify-between border-b border-line px-4 py-3">
                     <h2 className="text-sm font-semibold text-slate-900">{t("nav.notifications")}</h2>
                     <button onClick={markAllRead} className="text-xs font-medium text-brand hover:text-brand-dark">{t("nav.markAllRead")}</button>
@@ -154,7 +167,7 @@ export default function AppShell({ children, title, subtitle }: { children: Reac
                       <Link key={n.id} href="/app/notifications" onClick={() => setNotifOpen(false)} className="block border-b border-slate-100 px-4 py-3 hover:bg-slate-50">
                         <p className="break-words text-sm font-medium text-slate-900">{n.title} {!n.read && <span className="ms-1 inline-block h-2 w-2 rounded-full bg-brand align-middle" />}</p>
                         <p className="mt-0.5 break-words text-xs leading-relaxed text-slate-500">{n.body}</p>
-                        <p className="mt-1 text-[11px] text-slate-400">{n.time}</p>
+                        <p className="mt-1 text-[11px] text-slate-500">{n.time}</p>
                       </Link>
                     ))}
                   </div>
@@ -163,13 +176,13 @@ export default function AppShell({ children, title, subtitle }: { children: Reac
               )}
             </div>
             <div className="relative" ref={userRef}>
-              <button onClick={() => { setUserOpen(!userOpen); setNotifOpen(false); }} className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-slate-100" aria-label={t("shell.userMenu")} aria-expanded={userOpen}>
+              <button onClick={() => { setUserOpen(!userOpen); setNotifOpen(false); }} className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-slate-100" aria-label={t("shell.userMenu")} aria-expanded={userOpen} aria-haspopup="true" aria-controls="header-user-menu">
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-ink-900 text-xs font-bold text-white">{(user?.name || t("nav.guestUser")).split(" ").map((w) => w[0]).slice(0, 2).join("")}</span>
                 <span className="hidden text-start sm:block"><span className="block text-sm font-medium leading-tight text-slate-900">{user?.name || t("nav.guestUser")}</span><span className="block text-[11px] leading-tight text-slate-500">{t("nav.demoAccount")}</span></span>
-                <ChevronDown className="hidden h-4 w-4 text-slate-400 sm:block" />
+                <ChevronDown className="hidden h-4 w-4 text-slate-500 sm:block" />
               </button>
               {userOpen && (
-                <div className="absolute end-0 mt-2 w-[min(92vw,14rem)] rounded-lg border border-line bg-white py-1 shadow-card">
+                <div id="header-user-menu" className="absolute end-0 mt-2 w-[min(92vw,14rem)] rounded-lg border border-line bg-white py-1 shadow-card">
                   <div className="border-b border-line px-4 py-3"><p className="text-sm font-semibold text-slate-900">{user?.name || t("nav.guestUser")}</p><p className="truncate text-xs text-slate-500">{user?.email || "guest@merahaq.pk"}</p></div>
                   <Link href="/app/settings" onClick={() => setUserOpen(false)} className="flex items-center gap-2 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50"><User className="h-4 w-4" /> {t("nav.profileSettings")}</Link>
                   <Link href="/app/saved" onClick={() => setUserOpen(false)} className="flex items-center gap-2 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50"><Bookmark className="h-4 w-4" /> {t("nav.saved")}</Link>
@@ -179,7 +192,16 @@ export default function AppShell({ children, title, subtitle }: { children: Reac
             </div>
           </div>
         </header>
-        <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">{children}</main>
+        {pathname !== "/app" && (
+          <nav aria-label={t("shellUx.breadcrumb")} className="border-b border-line bg-white px-4 py-2.5 sm:px-6">
+            <ol className="mx-auto flex max-w-7xl flex-wrap items-center gap-1.5 text-xs">
+              <li><Link href="/app" className="font-medium text-brand hover:text-brand-dark">{t("nav.dashboard")}</Link></li>
+              <li aria-hidden="true" className="text-slate-500">/</li>
+              <li aria-current="page" className="font-medium text-slate-700">{title}</li>
+            </ol>
+          </nav>
+        )}
+        <main id="main-content" className="mx-auto max-w-7xl px-4 py-6 sm:px-6">{children}</main>
         <footer className="border-t border-line px-6 py-4 text-xs text-slate-500">
           {t("brand.demoDisclaimer")}
         </footer>

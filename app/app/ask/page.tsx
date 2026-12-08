@@ -24,14 +24,10 @@ function makeAnswer(q: string): MockAnswer {
   const g = genericAnswer(q);
   return {
     id: `generic-${hashStr(q)}`, question: q, direct: g.direct, explanation: g.explanation,
-    provisions: [
-      { act: "Constitution of Pakistan, 1973", section: "Article 10-A", title: "Right to fair trial", text: "Every person is entitled to a fair trial and due process." },
-      { act: "Code of Civil Procedure, 1908", section: "Section 9", title: "Civil jurisdiction", text: "Courts shall have jurisdiction to try all suits of a civil nature except where expressly barred." },
-    ],
-    sources: [
-      { id: "constitution-1973", title: "Constitution of Pakistan, 1973", type: "Constitution", relevance: 72 },
-      { id: "cpc-1908", title: "Code of Civil Procedure, 1908", type: "Federal Code", relevance: 64 },
-    ],
+    // Generic fallback: no checked provisions or sources. Unrelated citations
+    // (e.g. Art. 10-A / CPC s.9) must never be attached to an unchecked answer.
+    provisions: [],
+    sources: [],
     considerations: ["No exact match was found in the demonstration corpus — treat this as a general starting point only.", "Jurisdiction matters: Punjab, Sindh, KP and Islamabad often have different procedures.", "Consult a qualified lawyer before acting on a general answer."],
     nextSteps: ["Identify the correct forum for your matter (police, tribunal, civil court or regulator).", "Collect all related documents, receipts and correspondence.", "Consult a qualified lawyer with the full facts."],
     urduDirect: "آپ کے سوال کا درست جواب نمائشی ڈیٹا میں نہیں ملا۔ یہ ایک عمومی جواب ہے — حتمی رائے کے لیے وکیل سے رجوع کریں۔",
@@ -54,6 +50,7 @@ export default function AskPage() {
   const [hydrated, setHydrated] = useState(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const deepLinkDone = useRef(false);
 
   const PIPELINE = [
     { id: "security", label: t("ask.pipelineSecurityLabel"), detail: t("ask.pipelineSecurityDetail") },
@@ -68,6 +65,18 @@ export default function AskPage() {
     setConversations(convs);
     if (convs.length) setActiveId(convs[0].id);
     setHydrated(true);
+    // Deep link: /app/ask?q=... pre-fills the composer; a question that matches
+    // a covered topic runs straight away (dashboard / library links can use it).
+    if (!deepLinkDone.current) {
+      deepLinkDone.current = true;
+      try {
+        const q = new URLSearchParams(window.location.search).get("q")?.trim();
+        if (q) {
+          setInput(q);
+          if (findAnswer(q)) setTimeout(() => submit(q), 50);
+        }
+      } catch { /* ignore */ }
+    }
     return () => timers.current.forEach(clearTimeout);
   }, []);
   useEffect(() => { if (hydrated) save(KEYS.conversations, conversations); }, [conversations, hydrated]);
@@ -128,6 +137,13 @@ export default function AskPage() {
     }, 650 * PIPELINE.length + 350));
   };
 
+  const cancelRun = () => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+    setStage(-1);
+    toast(t("ask.cancelRunTitle"), t("ask.cancelRunBody"), "info");
+  };
+
   const regenerate = () => {
     if (!active) return;
     const lastUser = [...active.messages].reverse().find((m) => m.role === "user");
@@ -145,6 +161,39 @@ export default function AskPage() {
 
   const answerById = (id?: string) => MOCK_ANSWERS.find((a) => a.id === id);
 
+  // 5-step progress indicator: 1 enter → 2 submit → 3 read → 4 check refs → 5 save/share.
+  const hasAssistant = !!active?.messages.some((m) => m.role === "assistant");
+  const currentStep = stage >= 0 ? 2 : hasAssistant ? 3 : 1;
+  const STEPS = [0, 1, 2, 3, 4].map((i) => t(`ask.step${i}`));
+  const stepIndicator = (
+    <ol className="mb-4 flex flex-wrap items-center gap-x-1 gap-y-2 rounded-lg border border-line bg-white px-4 py-3 shadow-card" aria-label={t("ask.stepsHeading")}>
+      {STEPS.map((label, i) => {
+        const n = i + 1;
+        const doneStep = n < currentStep;
+        const current = n === currentStep;
+        return (
+          <li key={i} className="flex items-center gap-2" aria-current={current ? "step" : undefined}>
+            <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold", doneStep ? "bg-brand text-white" : current ? "bg-ink-900 text-white" : "bg-slate-100 text-slate-500")}>{doneStep ? "✓" : n}</span>
+            <span className={cn("whitespace-nowrap text-xs", current ? "font-semibold text-slate-900" : "text-slate-500")}>{label}</span>
+            {i < STEPS.length - 1 && <span className="mx-1 text-slate-300" aria-hidden="true">›</span>}
+          </li>
+        );
+      })}
+    </ol>
+  );
+  // Suggested questions stay visible in every state; clicking one fills the
+  // composer AND submits it.
+  const suggestedChips = (
+    <div className="mb-4">
+      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t("ask.suggestedHeading")}</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {SUGGESTED_QUESTIONS.map((q, i) => (
+          <button key={q} onClick={() => submit(q)} className="min-h-[44px] rounded-full border border-line bg-white px-3.5 py-2 text-start text-sm text-slate-700 transition-colors hover:border-brand hover:text-brand">{t(`ask.suggested${i}`)}</button>
+        ))}
+      </div>
+    </div>
+  );
+
   const convList = (
     <div className="flex h-full flex-col">
       <div className="p-3">
@@ -160,14 +209,20 @@ export default function AskPage() {
         ) : filtered.map((c) => (
           <div key={c.id} className={cn("group mb-0.5 rounded-md px-3 py-2.5", activeId === c.id ? "bg-ink-900 text-white" : "hover:bg-slate-100")}>
             {renaming === c.id ? (
-              <input autoFocus value={renameVal} onChange={(e) => setRenameVal(e.target.value)} onBlur={() => commitRename(c.id)} onKeyDown={(e) => { if (e.key === "Enter") commitRename(c.id); if (e.key === "Escape") setRenaming(null); }} className="h-7 w-full rounded border border-line px-2 text-sm text-slate-900" aria-label={t("ask.renameAria")} />
+              <div>
+                <input autoFocus value={renameVal} onChange={(e) => setRenameVal(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") commitRename(c.id); if (e.key === "Escape") setRenaming(null); }} className="h-9 w-full rounded border border-line px-2 text-sm text-slate-900" aria-label={t("ask.renameAria")} />
+                <div className="mt-1.5 flex gap-1.5">
+                  <button onClick={() => commitRename(c.id)} className="min-h-[36px] rounded bg-ink-900 px-3 text-xs font-medium text-white">{t("common.save")}</button>
+                  <button onClick={() => setRenaming(null)} className="min-h-[36px] rounded border border-line bg-white px-3 text-xs font-medium text-slate-700">{t("common.cancel")}</button>
+                </div>
+              </div>
             ) : (
               <button onClick={() => { setActiveId(c.id); setSidebarOpen(false); setBlockedMsg(null); }} className="block w-full text-start">
                 <span className="flex items-center gap-2 text-sm font-medium"><MessageSquareText className="h-3.5 w-3.5 shrink-0 opacity-70" /><span className="truncate">{c.title}</span></span>
                 <span className={cn("mt-0.5 flex items-center gap-1 text-[11px]", activeId === c.id ? "text-slate-300" : "text-slate-400")}><Clock className="h-3 w-3" />{c.createdAt} · {t("ask.messagesCount", { count: c.messages.length })}</span>
               </button>
             )}
-            <div className="mt-1 flex gap-1 opacity-100 transition-opacity focus-within:opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100">
+            <div className="mt-1 flex gap-1">
               <button onClick={() => { setRenaming(c.id); setRenameVal(c.title); }} className={cn("flex min-h-[36px] items-center rounded px-2 py-1.5 text-[11px]", activeId === c.id ? "text-slate-200 hover:bg-white/10" : "text-slate-500 hover:bg-slate-200")}><Pencil className="h-3 w-3" /> {t("common.rename")}</button>
               <button onClick={() => deleteConversation(c.id)} className={cn("flex min-h-[36px] items-center rounded px-2 py-1.5 text-[11px]", activeId === c.id ? "text-red-300 hover:bg-white/10" : "text-red-600 hover:bg-red-50")}><Trash2 className="h-3 w-3" /> {t("common.delete")}</button>
             </div>
@@ -206,6 +261,7 @@ export default function AskPage() {
                 <span className="flex h-11 w-11 items-center justify-center rounded-md bg-ink-900 text-white"><Sparkles className="h-5 w-5" /></span>
                 <div><h2 className="text-lg font-semibold text-slate-900">{t("ask.heroTitle")}</h2><p className="text-sm text-slate-500">{t("ask.heroSub")}</p></div>
               </div>
+              <div className="mt-6">{stepIndicator}</div>
               <form onSubmit={(e) => { e.preventDefault(); submit(input); }} className="mt-6">
                 <label htmlFor="ask-input" className="sr-only">{t("ask.askLabel")}</label>
                 <div className="flex gap-2">
@@ -213,14 +269,11 @@ export default function AskPage() {
                   <Button type="submit" size="lg" className="shrink-0" disabled={!input.trim() || stage >= 0}><Send className="h-4 w-4" /> {t("common.ask")}</Button>
                 </div>
               </form>
-              <div className="mt-6">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t("ask.suggestedHeading")}</p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {SUGGESTED_QUESTIONS.map((q, i) => (
-                    <button key={q} onClick={() => submit(q)} className="min-h-[44px] rounded-full border border-line bg-white px-3.5 py-2 text-start text-sm text-slate-700 transition-colors hover:border-brand hover:text-brand">{t(`ask.suggested${i}`)}</button>
-                  ))}
-                </div>
-              </div>
+              {suggestedChips}
+              <details className="mt-4 rounded-md border border-line bg-slate-50 px-4 py-3 text-sm text-slate-700">
+                <summary className="cursor-pointer font-medium text-slate-900">{t("ask.howItWorksTitle")}</summary>
+                <p className="mt-2 leading-relaxed">{t("ask.howItWorksBody")}</p>
+              </details>
               <div className="mt-6 flex items-center gap-2 rounded-md bg-brand-light px-4 py-3 text-xs text-slate-700"><ShieldCheck className="h-4 w-4 shrink-0 text-brand" /> {t("ask.securityNote")} <a href="/app/security" className="ms-auto shrink-0 font-medium text-brand hover:underline">{t("common.learnMore")}</a></div>
             </div>
           ) : (
@@ -262,9 +315,14 @@ export default function AskPage() {
                       </li>
                     ))}
                   </ol>
+                  <div className="mt-4 flex justify-end">
+                    <Button variant="outline" className="min-h-[44px]" onClick={cancelRun}><X className="h-4 w-4" /> {t("common.cancel")}</Button>
+                  </div>
                 </div>
               )}
 
+              {stepIndicator}
+              {suggestedChips}
               <form onSubmit={(e) => { e.preventDefault(); submit(input); }} className="sticky bottom-3">
                 <div className="flex gap-2 rounded-lg border border-line bg-white p-2 shadow-card">
                   <label htmlFor="ask-followup" className="sr-only">{t("ask.followupLabel")}</label>

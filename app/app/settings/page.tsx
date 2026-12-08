@@ -26,6 +26,11 @@ export default function SettingsPage() {
   const { t, locale, setLocale } = useLanguage();
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [savedTick, setSavedTick] = useState(false);
+  // Profile fields are a draft until "Save profile" is pressed — they are
+  // NOT auto-saved (toggles below are, and are labelled as such).
+  const [draftName, setDraftName] = useState(DEFAULT_SETTINGS.name);
+  const [draftEmail, setDraftEmail] = useState(DEFAULT_SETTINGS.email);
+  const [confirmingClear, setConfirmingClear] = useState(false);
 
   // Load stored settings and reconcile the language with the global locale
   // (merahaq-language). The global locale wins when the two disagree — e.g.
@@ -37,6 +42,7 @@ export default function SettingsPage() {
     try { storedLang = localStorage.getItem(LANGUAGE_KEY); } catch { /* ignore */ }
     const effective = storedLang === "ur" || storedLang === "en" ? storedLang : loaded.language;
     setSettings({ ...loaded, language: effective });
+    setDraftName(loaded.name); setDraftEmail(loaded.email);
     if (effective !== locale) setLocale(effective);
     // Run once on mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -52,18 +58,22 @@ export default function SettingsPage() {
     update({ language: lang });
   };
   const saveProfile = () => {
-    if (settings.name.trim().length < 2) { toast(t("settings.toastNameTitle"), t("settings.toastNameBody"), "error"); return; }
-    if (!/^\S+@\S+\.\S+$/.test(settings.email)) { toast(t("settings.toastEmailTitle"), t("settings.toastEmailBody"), "error"); return; }
-    save(KEYS.user, { name: settings.name, email: settings.email, signedInAt: new Date().toISOString() });
+    if (draftName.trim().length < 2) { toast(t("settings.toastNameTitle"), t("settings.toastNameBody"), "error"); return; }
+    if (!/^\S+@\S+\.\S+$/.test(draftEmail)) { toast(t("settings.toastEmailTitle"), t("settings.toastEmailBody"), "error"); return; }
+    setSettings((s) => ({ ...s, name: draftName.trim(), email: draftEmail.trim() }));
+    save(KEYS.user, { name: draftName.trim(), email: draftEmail.trim(), signedInAt: new Date().toISOString() });
     toast(t("settings.toastProfileTitle"), t("settings.toastProfileBody"));
   };
   const clearAll = () => {
-    if (!confirm(t("settings.confirmClear"))) return;
+    // Delete all MeraHaq data — but keep the language choice: deleting data
+    // must not silently switch the interface back to English.
+    const keepLang = locale;
     Object.values(KEYS).forEach((k) => localStorage.removeItem(k));
-    localStorage.removeItem("merahaq-doc-history"); localStorage.removeItem("merahaq-recent-lib"); localStorage.removeItem("merahaq-saved-docs");
+    localStorage.removeItem("merahaq-doc-history"); localStorage.removeItem("merahaq-recent-lib"); localStorage.removeItem("merahaq-saved-docs"); localStorage.removeItem("merahaq-saved-doc-names"); localStorage.removeItem("merahaq-generate-form");
     document.documentElement.classList.remove("dark");
-    setSettings(DEFAULT_SETTINGS);
-    setLocale("en");
+    setSettings({ ...DEFAULT_SETTINGS, language: keepLang });
+    setDraftName(DEFAULT_SETTINGS.name); setDraftEmail(DEFAULT_SETTINGS.email);
+    setConfirmingClear(false);
     toast(t("settings.toastClearedTitle"), t("settings.toastClearedBody"), "info");
   };
 
@@ -78,8 +88,8 @@ export default function SettingsPage() {
               <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-ink-900 text-lg font-bold text-white">{settings.name.split(" ").map((w) => w[0]).slice(0, 2).join("") || "?"}</span>
               <div className="min-w-0"><p className="truncate font-semibold text-slate-900">{settings.name}</p><p className="break-all text-sm text-slate-500">{settings.email}</p><p className="text-xs text-slate-400">{t("settings.demoLine")}</p></div>
             </div>
-            <div><label htmlFor="s-name" className="mb-1.5 block text-sm font-medium text-slate-700">{t("settings.nameLabel")}</label><Input id="s-name" value={settings.name} onChange={(e) => update({ name: e.target.value })} /></div>
-            <div><label htmlFor="s-email" className="mb-1.5 block text-sm font-medium text-slate-700">{t("settings.emailLabel")}</label><Input id="s-email" type="email" value={settings.email} onChange={(e) => update({ email: e.target.value })} /></div>
+            <div><label htmlFor="s-name" className="mb-1.5 block text-sm font-medium text-slate-700">{t("settings.nameLabel")}</label><Input id="s-name" value={draftName} onChange={(e) => setDraftName(e.target.value)} /></div>
+            <div><label htmlFor="s-email" className="mb-1.5 block text-sm font-medium text-slate-700">{t("settings.emailLabel")}</label><Input id="s-email" type="email" value={draftEmail} onChange={(e) => setDraftEmail(e.target.value)} /></div>
             <Button className="min-h-11" onClick={saveProfile}><User className="h-4 w-4" /> {t("settings.saveProfile")}</Button>
           </div>
         </Card>
@@ -120,7 +130,15 @@ export default function SettingsPage() {
               <div className="rounded-md border border-red-200 bg-red-50 p-4">
                 <p className="text-sm font-semibold text-red-800">{t("settings.dangerTitle")}</p>
                 <p className="mt-1 text-xs leading-relaxed text-red-700">{t("settings.dangerBody")}</p>
-                <Button variant="danger" size="sm" className="mt-3 min-h-11" onClick={clearAll}><Trash2 className="h-4 w-4" /> {t("settings.deleteAll")}</Button>
+                {confirmingClear ? (
+                  <span className="mt-3 flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-medium text-red-800">{t("settings.confirmClear")}</span>
+                    <Button variant="danger" size="sm" className="min-h-11" onClick={clearAll}>{t("settings.confirmClearYes")}</Button>
+                    <Button variant="ghost" size="sm" className="min-h-11" onClick={() => setConfirmingClear(false)}>{t("common.cancel")}</Button>
+                  </span>
+                ) : (
+                  <Button variant="danger" size="sm" className="mt-3 min-h-11" onClick={() => setConfirmingClear(true)}><Trash2 className="h-4 w-4" /> {t("settings.deleteAll")}</Button>
+                )}
               </div>
             </div>
           </Card>

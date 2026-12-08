@@ -38,12 +38,12 @@ export default function Contact() {
   };
   return (
     <div className="min-h-screen bg-white"><MarketingNav />
-      <section className="border-b border-line bg-paper"><div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
+      <section className="border-b border-line bg-paper"><div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 sm:py-20">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand">{t("contact.eyebrow")}</p>
         <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight text-ink-900 sm:text-4xl">{t("contact.title")}</h1>
         <p className="mt-5 text-lg leading-relaxed text-slate-600">{t("contact.intro")}</p>
       </div></section>
-      <section className="mx-auto grid max-w-7xl gap-8 px-4 py-14 sm:px-6 lg:grid-cols-5">
+      <section className="mx-auto grid max-w-7xl gap-8 px-4 py-14 sm:px-6 sm:py-16 lg:grid-cols-5">
         <div className="space-y-4 lg:col-span-2">
           {INFO.map((c) => (
             <Card key={c.t} className="flex gap-4 p-5"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-brand-light text-brand"><c.icon className="h-5 w-5" /></div><div className="min-w-0 break-words"><h3 className="text-sm font-semibold text-slate-900">{c.t}</h3><p className="mt-0.5 text-sm text-slate-600">{c.b}</p></div></Card>
@@ -56,7 +56,7 @@ export default function Contact() {
             <div className="mt-5 flex flex-col items-start gap-3 rounded-md border border-emerald-200 bg-emerald-50 p-5" role="status">
               <p className="flex items-center gap-2 text-sm font-semibold text-emerald-800"><CheckCircle2 className="h-5 w-5 shrink-0" /> {t("contact.toastTitle")}</p>
               <p className="text-sm leading-relaxed text-slate-600">{t("contact.toastBody")}</p>
-              <Button type="button" variant="outline" onClick={() => { setSent(false); setErrors({}); }}>{t("contact.formTitle")}</Button>
+              <Button type="button" variant="outline" onClick={() => { setSent(false); setErrors({}); }}>{t("contact.sendAnother")}</Button>
             </div>
           ) : (
           <form onSubmit={submit} className="mt-5 space-y-4" noValidate>

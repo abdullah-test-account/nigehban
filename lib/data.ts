@@ -381,6 +381,37 @@ export const SEED_ACTIVITY: { id: string; kind: string; title: string; detail: s
   { id: "a7", kind: "Document", title: "Employment Contract — Marketing Executive", detail: "Analysis complete · 1 risky clause found", time: "28 Nov 2026, 12:05" },
 ];
 
+// ---- Dashboard: single source of truth (demonstration data) ----
+// Every dashboard figure is derived from DASHBOARD_WEEK below, so the KPIs,
+// charts and security card can never disagree. Window: last 7 days,
+// Mon 23 Nov – Sun 29 Nov 2026.
+// queries 18+24+21+29+26+14+11 = 143 · blocked 3+5+2+7+4+1+0 = 22 ·
+// flagged 1+2+1+2+1+0+0 = 7 · screened = 143 + 22 + 7 = 172.
+export interface DashboardWeekDay { dayKey: "Mon" | "Tue" | "Wed" | "Thu" | "Fri" | "Sat" | "Sun"; queries: number; blocked: number; flagged: number; }
+export const DASHBOARD_WEEK: DashboardWeekDay[] = [
+  { dayKey: "Mon", queries: 18, blocked: 3, flagged: 1 },
+  { dayKey: "Tue", queries: 24, blocked: 5, flagged: 2 },
+  { dayKey: "Wed", queries: 21, blocked: 2, flagged: 1 },
+  { dayKey: "Thu", queries: 29, blocked: 7, flagged: 2 },
+  { dayKey: "Fri", queries: 26, blocked: 4, flagged: 1 },
+  { dayKey: "Sat", queries: 14, blocked: 1, flagged: 0 },
+  { dayKey: "Sun", queries: 11, blocked: 0, flagged: 0 },
+];
+export const DASHBOARD_WEEK_RANGE = "23–29 Nov 2026";
+export const DASHBOARD_PREV_WEEK = { queries: 128, blocked: 19 };
+
+// Merged dashboard timeline: one row per item, most recent first. Times are
+// taken from SEED_ACTIVITY / SEED_SECURITY_EVENTS so the timeline agrees with
+// the seeded history instead of repeating the same items in five lists.
+export const DASHBOARD_TIMELINE: { kind: "question" | "document" | "security"; refId: string; time: string }[] = [
+  { kind: "document", refId: "rent-agreement", time: "2 Dec 2026, 11:24" },
+  { kind: "question", refId: "tenant-eviction", time: "2 Dec 2026, 11:20" },
+  { kind: "security", refId: "ev-1", time: "1 Dec 2026, 18:02" },
+  { kind: "security", refId: "ev-2", time: "30 Nov 2026, 14:37" },
+  { kind: "question", refId: "cheque-dishonour", time: "28 Nov 2026, 16:40" },
+  { kind: "document", refId: "employment-contract", time: "28 Nov 2026, 12:05" },
+];
+
 export const AGENT_DEFS = [
   { id: "query", name: "Query Understanding Agent", short: "Understands intent, entities and jurisdiction from the user's question.", color: "#0F2A4A", status: "Operational" },
   { id: "security", name: "Security Detection Agent", short: "Scans every input and retrieved passage for prompt injection and malicious instructions.", color: "#B42318", status: "Operational" },

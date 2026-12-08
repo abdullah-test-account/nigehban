@@ -5,7 +5,7 @@ import { Card, CardHeader, Badge, Button, Textarea, EmptyState } from "@/compone
 import { useToast } from "@/components/ui/toast";
 import { verifyAnswer, SAMPLE_VERIFY_TEXT } from "@/lib/mock";
 import type { VerifyResult } from "@/lib/mock";
-import { downloadFile } from "@/lib/store";
+import { downloadFile, logActivity } from "@/lib/store";
 import { BadgeCheck, CheckCircle2, AlertTriangle, XCircle, HelpCircle, Download, Loader2, FileSearch, Lightbulb } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/lib/i18n";
@@ -38,6 +38,9 @@ export default function VerifyPage() {
     return <Badge tone={map[s]}>{t(`verify.claimStatus.${s}`)}</Badge>;
   };
 
+  const tooShort = text.trim().length < 40;
+  const charsNeeded = 40 - text.trim().length;
+
   const run = () => {
     if (text.trim().length < 40) { toast(t("verify.toastShortTitle"), t("verify.toastShortBody"), "error"); return; }
     setVerifying(true);
@@ -45,6 +48,7 @@ export default function VerifyPage() {
       const r = verifyAnswer(text);
       setResult(r);
       setVerifying(false);
+      logActivity({ kind: "Verification", title: "Verification: answer checked", detail: `${r.claims.filter((c) => c.status === "supported").length} of ${r.claims.length} claims supported · Score ${r.score}` });
       toast(t("verify.toastDoneTitle"), t("verify.toastDoneBody", { supported: r.claims.filter((c) => c.status === "supported").length, total: r.claims.length, score: r.score }));
     }, 1200);
   };
@@ -78,8 +82,9 @@ export default function VerifyPage() {
               <label htmlFor="v-refs" className="mb-1.5 block text-sm font-medium text-slate-700">{t("verify.refsLabel")}</label>
               <Textarea id="v-refs" rows={3} value={refs} onChange={(e) => setRefs(e.target.value)} placeholder={t("verify.refsPlaceholder")} />
             </div>
-            <div className="flex flex-wrap gap-2">
-              <Button className="min-h-11" onClick={run} disabled={verifying}>{verifying ? <><Loader2 className="h-4 w-4 animate-spin" /> {t("verify.verifying")}</> : <><BadgeCheck className="h-4 w-4" /> {t("verify.runButton")}</>}</Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button className="min-h-11" onClick={run} disabled={verifying || tooShort}>{verifying ? <><Loader2 className="h-4 w-4 animate-spin" /> {t("verify.verifying")}</> : <><BadgeCheck className="h-4 w-4" /> {t("verify.runButton")}</>}</Button>
+              {tooShort && !verifying && <p className="text-xs text-slate-500" role="status">{t("verify.tooShort", { n: charsNeeded })}</p>}
               <Button variant="outline" className="min-h-11" onClick={() => { setText(SAMPLE_VERIFY_TEXT); setRefs("PPC Section 489-F; CrPC Section 154; PECA 2016 Section 20; Punjab Consumer Protection Act 2005"); toast(t("verify.toastSampleTitle"), t("verify.toastSampleBody"), "info"); }}>{t("verify.sampleButton")}</Button>
               <Button variant="outline" className="min-h-11" onClick={() => { setText(""); setRefs(""); setResult(null); }}>{t("common.clear")}</Button>
             </div>
@@ -89,7 +94,17 @@ export default function VerifyPage() {
 
         <div className="min-w-0 lg:col-span-3">
           {!result ? (
-            <Card><EmptyState icon={<FileSearch className="h-6 w-6" />} title={t("verify.emptyTitle")} body={t("verify.emptyBody")} action={<Button variant="outline" className="min-h-11" onClick={() => { setText(SAMPLE_VERIFY_TEXT); setRefs("PPC Section 489-F; CrPC Section 154; PECA 2016 Section 20"); }}>{t("verify.trySample")}</Button>} /></Card>
+            <div className="space-y-5">
+              <Card><EmptyState icon={<FileSearch className="h-6 w-6" />} title={t("verify.emptyTitle")} body={t("verify.emptyBody")} action={<Button className="min-h-11" onClick={() => { setText(SAMPLE_VERIFY_TEXT); setRefs("PPC Section 489-F; CrPC Section 154; PECA 2016 Section 20"); toast(t("verify.toastSampleTitle"), t("verify.toastSampleBody"), "info"); }}>{t("verify.trySample")}</Button>} /></Card>
+              <Card>
+                <CardHeader title={t("verify.emptyGuideTitle")} />
+                <ol className="list-decimal space-y-2 px-8 py-4 text-sm leading-relaxed text-slate-700">
+                  <li>{t("verify.emptyGuide1")}</li>
+                  <li>{t("verify.emptyGuide2")}</li>
+                  <li>{t("verify.emptyGuide3")}</li>
+                </ol>
+              </Card>
+            </div>
           ) : (
             <div className="space-y-5">
               {locale === "ur" && <p className="rounded-md bg-slate-50 px-4 py-2.5 text-xs leading-relaxed text-slate-600">{t("verify.verifyNote")}</p>}
@@ -106,6 +121,13 @@ export default function VerifyPage() {
                     <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t("verify.overallLabel")}</p>
                     <h2 className="mt-1 text-xl font-semibold text-slate-900">{t(`verify.status.${OVERALL_STATUS_KEY[result.status] ?? "review"}`)}</h2>
                     <p className="mt-1 text-sm text-slate-600">{t("verify.citationAccuracy")} <strong className="text-slate-900">{result.citationAccuracy}%</strong> · {t("verify.claimsChecked", { n: result.claims.length })}</p>
+                    <p className="mt-1.5 text-sm leading-relaxed text-slate-700">{(() => {
+                      const flagged = result.claims.length - counts!.supported;
+                      const s = flagged === 1 ? "" : "s";
+                      if (result.score >= 80) return t("verify.scorePlainHigh", { score: result.score, n: flagged, s });
+                      if (result.score >= 50) return t("verify.scorePlainMed", { score: result.score, n: flagged, s });
+                      return t("verify.scorePlainLow", { score: result.score, n: flagged, s });
+                    })()}</p>
                   </div>
                   <Button variant="outline" className="min-h-11" onClick={exportReport}><Download className="h-4 w-4" /> {t("common.export")}</Button>
                 </div>
@@ -118,6 +140,19 @@ export default function VerifyPage() {
                   ].map((c) => (
                     <div key={c.key} className="bg-white px-4 py-3 text-center"><p className={cn("text-2xl font-bold", c.cls)}>{c.n}</p><p className="mt-0.5 text-xs text-slate-500">{t(`verify.claimStatus.${c.key}`)}</p></div>
                   ))}
+                </div>
+              </Card>
+
+              <Card>
+                <CardHeader title={t("verify.refsTitle")} />
+                <div className="px-5 py-4">
+                  {refs.trim() ? (
+                    <ul className="list-disc space-y-1.5 ps-5 text-sm leading-relaxed text-slate-700">
+                      {refs.split(/[\n;]+/).map((r) => r.trim()).filter(Boolean).map((r, i) => <li key={i}>{r}</li>)}
+                    </ul>
+                  ) : (
+                    <p className="text-sm leading-relaxed text-slate-600">{t("verify.refsNone")}</p>
+                  )}
                 </div>
               </Card>
 

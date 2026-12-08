@@ -1,9 +1,9 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import AppShell from "@/components/AppShell";
 import { Card, CardHeader, Badge, Button, Input, Textarea } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
-import { downloadFile, load, save, KEYS, fmtDate } from "@/lib/store";
+import { downloadFile, load, save, KEYS, fmtDate, logActivity } from "@/lib/store";
 import { copyText } from "@/lib/utils";
 import { FileText, PenLine, Eye, Copy, Download, CheckCircle2, ChevronLeft, ChevronRight, Scale, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -73,7 +73,7 @@ function buildDocument(t: Template, v: Record<string, string>): string {
   const header = `IN THE ${t.forum.toUpperCase()}\n\n${t.name.toUpperCase()}\n\n${L("name")}\n${L("address")}\nCNIC: ${L("cnic") || "________"}\n\nVERSUS\n\n${L("recipient") || L("seller") || L("accused") || L("authority") || "Respondent"}\n${L("recipientAddress") || ""}\n\nDated: ${today}\n\n`;
   const bodies: Record<string, string> = {
     consumer: `Respected Sir/Madam,\n\nThe complainant respectfully submits as under:\n\n1. That the complainant purchased ${L("product")} from ${L("seller")} on ${L("date")} for a sum of Rs. ${L("amount")}.\n\n2. That the facts of the matter are as follows: ${L("facts")}\n\n3. That the complainant approached the respondent for a refund/replacement, but the respondent refused to entertain the complaint, in violation of the Punjab Consumer Protection Act, 2005.\n\n4. That the complainant is entitled to a refund of Rs. ${L("amount")} along with compensation for the loss suffered.\n\nPRAYER\nIt is therefore most respectfully prayed that this Honourable Court may be pleased to direct the respondent to refund the amount of Rs. ${L("amount")} and to award compensation and costs as deemed just.\n\n\n${L("name")}\nComplainant`,
-    "legal-notice": `LEGAL NOTICE UNDER SECTION 489-F, PAKISTAN PENAL CODE, 1860\n\nDear Sir/Madam,\n\nUnder instructions from my client, ${L("name")}, ${L("address")}, I hereby serve upon you the following legal notice:\n\n1. That you issued cheque No. ${L("chequeNo")} dated ${L("chequeDate")}, drawn on ${L("bank")}, for a sum of Rs. ${L("amount")}, in discharge of the following liability: ${L("facts")}\n\n2. That the said cheque was dishonoured on presentation for insufficient funds.\n\n3. That you are hereby called upon to pay the sum of Rs. ${L("amount")} within fifteen (15) days of receipt of this notice, failing which my client shall initiate criminal proceedings under Section 489-F PPC and a civil suit for recovery, at your cost and consequence.\n\n\nAdvocate for ${L("name")}`,
+    "legal-notice": `LEGAL NOTICE UNDER SECTION 489-F, PAKISTAN PENAL CODE, 1860\n\nDear Sir/Madam,\n\nI, ${L("name")}, ${L("address")}, am sending you this notice about a cheque you issued to me:\n\n1. You issued cheque No. ${L("chequeNo")} dated ${L("chequeDate")}, drawn on ${L("bank")}, for Rs. ${L("amount")}, for the following: ${L("facts")}\n\n2. The cheque was dishonoured when I presented it, because there were not enough funds in the account.\n\n3. Please pay Rs. ${L("amount")} within fifteen (15) days of receiving this notice. If you do not pay, I may start criminal proceedings under Section 489-F PPC and a civil case to recover the money, and I will ask the court to order you to pay the costs as well.\n\n\n${L("name")}`,
     police: `To,\nThe Station House Officer,\nPolice Station ________, ${L("place")}\n\nSubject: Application for registration of FIR\n\nRespected Sir,\n\nI, ${L("name")}, CNIC ${L("cnic")}, resident of ${L("address")}, respectfully state as under:\n\n1. That on ${L("date")}, at ${L("place")}, the following incident occurred: ${L("facts")}\n\n2. That the accused person(s) involved are: ${L("accused")}.\n\n3. That the above facts disclose the commission of a cognizable offence. It is therefore requested that an FIR under Section 154 CrPC may kindly be registered and investigation commenced.\n\n\n${L("name")}\nComplainant`,
     complaint: `To,\n${L("authority")}\n\nSubject: ${L("subject")}\n\nRespected Sir/Madam,\n\nI, ${L("name")}, resident of ${L("address")}, respectfully submit as under:\n\n${L("facts")}\n\nIt is therefore requested that appropriate action may kindly be taken in the matter and the undersigned informed of the outcome.\n\n\n${L("name")}\nComplainant`,
     application: `To,\n${L("authority")}\n\nSubject: ${L("subject")}\n\nRespected Sir/Madam,\n\nI, ${L("name")}, CNIC ${L("cnic")}, resident of ${L("address")}, respectfully submit as under:\n\n${L("facts")}\n\nIt is therefore requested that the needful may kindly be done at the earliest.\n\n\n${L("name")}\nApplicant`,
@@ -92,7 +92,30 @@ export default function GeneratePage() {
   const [doc, setDoc] = useState("");
   const [editing, setEditing] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [draftId, setDraftId] = useState<string | null>(null);
+  const [restored, setRestored] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
   const template = TEMPLATES.find((x) => x.id === templateId) || null;
+
+  // Persist the wizard form (template, step, field values) to local storage
+  // on every change, so leaving the page loses nothing. Kept under its own
+  // key — KEYS.drafts holds finished drafts shown in Saved, and mixing the
+  // in-progress form into that list would corrupt it.
+  const FORM_KEY = "merahaq-generate-form";
+  useEffect(() => {
+    const saved = load<{ templateId: string | null; step: number; values: Record<string, string> } | null>(FORM_KEY, null);
+    if (saved && (saved.templateId || Object.keys(saved.values || {}).length > 0)) {
+      setTemplateId(saved.templateId);
+      // The finished draft text itself is not persisted; returning to step 3
+      // would show an empty draft, so restore to Review (step 2) instead —
+      // all field values are intact and Generate is one click away.
+      setStep(saved.step === 3 ? 2 : saved.step || 0); setValues(saved.values || {});
+      if (saved.step > 0) setRestored(true);
+    }
+    setHydrated(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => { if (hydrated) save(FORM_KEY, { templateId, step, values }); }, [templateId, step, values, hydrated]);
 
   // Per-template field overrides (amount/date/facts labels differ per template);
   // fall back to the shared field translation when no override exists.
@@ -118,12 +141,27 @@ export default function GeneratePage() {
     setTimeout(() => {
       const text = buildDocument(template, values);
       setDoc(text);
+      const id = `draft-${Date.now()}`;
+      setDraftId(id);
       const drafts = load<{ id: string; type: string; title: string; createdAt: string; content: string }[]>(KEYS.drafts, []);
-      save(KEYS.drafts, [{ id: `draft-${Date.now()}`, type: template.name, title: `${template.name} — ${values.name || "Untitled"}`, createdAt: fmtDate(new Date()), content: text }, ...drafts]);
+      save(KEYS.drafts, [{ id, type: template.name, title: `${template.name} — ${values.name || "Untitled"}`, createdAt: fmtDate(new Date()), content: text }, ...drafts]);
+      logActivity({ kind: "Draft", title: `${template.name} — ${values.name || "Untitled"}`, detail: "Draft generated" });
       setStep(3); setGenerating(false);
       toast(t("generate.toastGeneratedTitle"), t("generate.toastGeneratedBody", { name: template.name }));
     }, 900);
   };
+
+  // "Save edits" really saves: the edited text replaces the stored draft.
+  const saveEdits = () => {
+    if (!draftId) { setEditing(false); return; }
+    const drafts = load<{ id: string; type: string; title: string; createdAt: string; content: string }[]>(KEYS.drafts, []);
+    save(KEYS.drafts, drafts.map((d) => (d.id === draftId ? { ...d, content: doc } : d)));
+    setEditing(false);
+    logActivity({ kind: "Draft", title: template?.name || "Draft", detail: "Draft edits saved" });
+    toast(t("generate.editsSavedTitle"), t("generate.editsSavedBody"));
+  };
+
+  const startFresh = () => { setStep(0); setTemplateId(null); setDoc(""); setValues({}); setDraftId(null); setEditing(false); setRestored(false); save(FORM_KEY, { templateId: null, step: 0, values: {} }); };
 
   const set = (k: string, val: string) => {
     setValues((p) => ({ ...p, [k]: val }));
@@ -134,16 +172,19 @@ export default function GeneratePage() {
 
   return (
     <AppShell title={t("generate.title")} subtitle={t("generate.subtitle")}>
-      {/* Stepper */}
+      {/* Stepper — 5 steps: Choose type → Enter details → Review → Generate → Edit/Download */}
+      {(() => { const displayStep = step === 3 ? (generating ? 3 : 4) : step; return (
       <ol className="mb-6 flex flex-wrap items-center gap-2 text-xs font-medium">
-        {[0, 1, 2, 3].map((i) => (
-          <li key={i} className="flex items-center gap-2">
-            <span className={cn("flex h-6 w-6 items-center justify-center rounded-full", step >= i ? "bg-ink-900 text-white" : "bg-slate-200 text-slate-500")}>{step > i ? <CheckCircle2 className="h-3.5 w-3.5" /> : i + 1}</span>
-            <span className={step === i ? "text-slate-900" : "text-slate-500"}>{t(`generate.step${i}`)}</span>
-            {i < 3 && <span className="mx-1 text-slate-300">—</span>}
+        {[0, 1, 2, 3, 4].map((i) => (
+          <li key={i} className="flex items-center gap-2" aria-current={displayStep === i ? "step" : undefined}>
+            <span className={cn("flex h-6 w-6 items-center justify-center rounded-full", displayStep >= i ? "bg-ink-900 text-white" : "bg-slate-200 text-slate-500")}>{displayStep > i ? <CheckCircle2 className="h-3.5 w-3.5" /> : i + 1}</span>
+            <span className={displayStep === i ? "text-slate-900" : "text-slate-500"}>{t(`generate.step${i}`)}</span>
+            {i < 4 && <span className="mx-1 text-slate-300">—</span>}
           </li>
         ))}
       </ol>
+      ); })()}
+      {restored && step > 0 && step < 3 && <p className="mb-4 rounded-md bg-brand-light px-4 py-2 text-sm text-brand" role="status">{t("generate.formRestored")}</p>}
 
       {step === 0 && (
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -153,7 +194,8 @@ export default function GeneratePage() {
               <h3 className="mt-4 font-semibold text-slate-900">{tplName(x)}</h3>
               <p className="mt-1.5 flex-1 text-sm leading-relaxed text-slate-600">{t(`generate.tpl.${x.id}.desc`)}</p>
               <p className="mt-3 text-xs text-slate-500">{t("generate.forumLabel")} {t(`generate.tpl.${x.id}.forum`)} · {t("generate.fieldsCount", { n: x.fields.length })}</p>
-              <Button className="mt-4 min-h-11" onClick={() => { setTemplateId(x.id); setStep(1); setValues({}); setErrors({}); }}>{t("generate.useTemplate")}</Button>
+              <p className="mt-1 text-xs leading-relaxed text-slate-500">{t("generate.forumHint")}</p>
+              <Button className="mt-4 min-h-11" onClick={() => { if (x.id !== templateId) { setValues({}); setErrors({}); } setTemplateId(x.id); setStep(1); setRestored(false); }}>{t("generate.useTemplate")}</Button>
             </Card>
           ))}
         </div>
@@ -161,8 +203,9 @@ export default function GeneratePage() {
 
       {step === 1 && template && (
         <Card className="max-w-3xl">
-          <CardHeader title={tplName(template)} sub={`${t(`generate.tpl.${template.id}.desc`)} ${t("generate.forumLabel")} ${t(`generate.tpl.${template.id}.forum`)}.`} action={<Badge tone="navy">{t("generate.stepOf", { step: 2, total: 4 })}</Badge>} />
+          <CardHeader title={tplName(template)} sub={`${t(`generate.tpl.${template.id}.desc`)} ${t("generate.forumLabel")} ${t(`generate.tpl.${template.id}.forum`)}.`} action={<Badge tone="navy">{t("generate.stepOf", { step: 2, total: 5 })}</Badge>} />
           <div className="space-y-4 px-5 py-5">
+            <p className="rounded-md bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-600">{t("generate.forumHint")}</p>
             {template.fields.map((f) => (
               <div key={f.key}>
                 <label htmlFor={`g-${f.key}`} className="mb-1.5 block text-sm font-medium text-slate-700">{fieldText(template.id, f.key, "label")}{f.required && <span className="text-red-600"> *</span>}</label>
@@ -172,6 +215,7 @@ export default function GeneratePage() {
                   <Input id={`g-${f.key}`} type={f.type === "date" ? "date" : "text"} inputMode={f.key === "cnic" ? "numeric" : undefined} maxLength={f.key === "cnic" ? 15 : undefined} value={values[f.key] || ""} onChange={(e) => set(f.key, e.target.value)} placeholder={fieldText(template.id, f.key, "placeholder")} />
                 )}
                 {errors[f.key] && <p className="mt-1 text-xs text-red-600">{errors[f.key]}</p>}
+                {f.key === "cnic" && <p className="mt-1 text-xs leading-relaxed text-slate-500">{t("generate.cnicHint")}</p>}
               </div>
             ))}
             <div className="flex flex-wrap gap-2 pt-2">
@@ -184,7 +228,7 @@ export default function GeneratePage() {
 
       {step === 2 && template && (
         <Card className="max-w-3xl">
-          <CardHeader title={t("generate.reviewTitle")} sub={t("generate.reviewSub")} action={<Badge tone="navy">{t("generate.stepOf", { step: 3, total: 4 })}</Badge>} />
+          <CardHeader title={t("generate.reviewTitle")} sub={t("generate.reviewSub")} action={<Badge tone="navy">{t("generate.stepOf", { step: 3, total: 5 })}</Badge>} />
           <div className="px-5 py-5">
             <dl className="divide-y divide-slate-100 rounded-md border border-line">
               {template.fields.map((f) => (
@@ -207,6 +251,7 @@ export default function GeneratePage() {
           <Card className="min-w-0 lg:col-span-2">
             <CardHeader title={t("generate.draftTitle")} sub={`${tplName(template)} · ${t(`generate.tpl.${template.id}.forum`)}`} action={<Badge tone="green"><CheckCircle2 className="h-3 w-3" /> {t("generate.draftReady")}</Badge>} />
             <div className="px-5 py-5">
+              <p className="mb-4 flex items-start gap-2 rounded-md bg-amber-50 p-3.5 text-xs font-medium leading-relaxed text-amber-900"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {t("generate.reviewBanner")}</p>
               {locale === "ur" && <p className="mb-4 rounded-md bg-slate-50 px-4 py-2.5 text-xs leading-relaxed text-slate-600">{t("generate.draftNote")}</p>}
               {editing ? (
                 <Textarea rows={22} value={doc} onChange={(e) => setDoc(e.target.value)} className="font-mono text-[13px] leading-relaxed" aria-label={t("generate.editDocument")} />
@@ -220,12 +265,12 @@ export default function GeneratePage() {
             <Card>
               <CardHeader title={t("generate.actions")} />
               <div className="space-y-2 px-5 py-4">
-                <Button className="min-h-11 w-full" variant={editing ? "primary" : "outline"} onClick={() => { setEditing(!editing); if (editing) toast(t("generate.editsSavedTitle"), t("generate.editsSavedBody")); }}>
+                <Button className="min-h-11 w-full" variant="outline" onClick={() => { setStep(1); setEditing(false); }}><ChevronLeft className="h-4 w-4 rtl:rotate-180" /> {t("generate.backToEdit")}</Button>
+                <Button className="min-h-11 w-full" variant={editing ? "primary" : "outline"} onClick={() => { if (editing) saveEdits(); else setEditing(true); }}>
                   <PenLine className="h-4 w-4" /> {editing ? t("generate.saveEdits") : t("generate.editDocument")}
                 </Button>
                 <Button className="min-h-11 w-full" variant="outline" onClick={() => copyText(doc).then(() => toast(t("generate.draftCopiedTitle"), t("generate.draftCopiedBody")))}><Copy className="h-4 w-4" /> {t("generate.copyText")}</Button>
                 <Button className="min-h-11 w-full" variant="outline" onClick={() => { downloadFile(`${template.id}-draft.txt`, doc); toast(t("generate.downloadedTitle"), t("generate.downloadedTxtBody")); }}><Download className="h-4 w-4" /> {t("generate.downloadTxt")}</Button>
-                <Button className="min-h-11 w-full" variant="outline" onClick={() => { downloadFile(`${template.id}-draft.doc`, doc, "application/msword"); toast(t("generate.downloadedTitle"), t("generate.downloadedDocBody")); }}><Download className="h-4 w-4" /> {t("generate.downloadDoc")}</Button>
               </div>
             </Card>
             <Card>
@@ -237,7 +282,7 @@ export default function GeneratePage() {
                 <li>{t("generate.next4")}</li>
               </ol>
               <div className="border-t border-line px-5 py-4">
-                <Button variant="ghost" size="sm" className="min-h-11" onClick={() => { setStep(0); setTemplateId(null); setDoc(""); setValues({}); }}>{t("generate.another")}</Button>
+                <Button variant="ghost" size="sm" className="min-h-11" onClick={startFresh}>{t("generate.another")}</Button>
               </div>
             </Card>
             <Card className="bg-ink-900 p-5 text-white">

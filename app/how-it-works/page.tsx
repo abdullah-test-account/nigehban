@@ -17,12 +17,12 @@ export default function HowItWorks() {
   ];
   return (
     <div className="min-h-screen bg-white"><MarketingNav />
-      <section className="border-b border-line bg-paper"><div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
+      <section className="border-b border-line bg-paper"><div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 sm:py-20">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand">{t("howItWorks.eyebrow")}</p>
         <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight text-ink-900 sm:text-4xl">{t("howItWorks.title")}</h1>
         <p className="mt-5 text-lg leading-relaxed text-slate-600">{t("howItWorks.intro")}</p>
       </div></section>
-      <section className="mx-auto max-w-4xl px-4 py-14 sm:px-6">
+      <section className="mx-auto max-w-4xl px-4 py-14 sm:px-6 sm:py-16">
         <ol className="relative space-y-6 border-s-2 border-line ps-8">
           {STEPS.map((s) => (
             <li key={s.n} className="relative">

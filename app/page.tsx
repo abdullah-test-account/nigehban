@@ -34,6 +34,13 @@ export default function Home() {
     { q: t("home.faq.q5"), a: t("home.faq.a5") },
   ];
 
+  const PROBLEMS = [
+    { label: t("home.problems.eviction"), q: t("home.problems.evictionQ") },
+    { label: t("home.problems.fir"), q: t("home.problems.firQ") },
+    { label: t("home.problems.refund"), q: t("home.problems.refundQ") },
+    { label: t("home.problems.cheque"), q: t("home.problems.chequeQ") },
+  ];
+
   const SECURITY_POINTS = [
     t("home.security.p1"),
     t("home.security.p2"),
@@ -56,7 +63,7 @@ export default function Home() {
         <div className="mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-24">
           <div>
             <Badge tone="navy" className="mb-5"><Lock className="h-3 w-3" /> {t("home.hero.badge")}</Badge>
-            <h1 className="text-3xl font-semibold leading-[1.12] tracking-tight text-ink-900 sm:text-4xl lg:text-5xl">
+            <h1 className="font-display text-3xl font-semibold leading-[1.12] tracking-tight text-ink-900 sm:text-4xl lg:text-5xl">
               {t("home.hero.titlePrefix")}<span className="text-brand">{t("home.hero.titleVerified")}</span>{t("home.hero.titleMid")}<span className="text-brand">{t("home.hero.titleSecured")}</span>{t("home.hero.titleSuffix")}
             </h1>
             <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-600">
@@ -71,9 +78,17 @@ export default function Home() {
               <span className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-brand" /> {t("home.hero.stat2")}</span>
               <span className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-brand" /> {t("home.hero.stat3")}</span>
             </div>
+            <div className="mt-8">
+              <p className="text-sm font-semibold text-slate-900">{t("home.problems.title")}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {PROBLEMS.map((p) => (
+                  <Link key={p.label} href={`/app/ask?q=${encodeURIComponent(p.q)}`} className="inline-flex h-10 items-center rounded-full border border-line bg-white px-4 text-sm font-medium text-slate-700 hover:border-brand hover:text-brand-dark">{p.label}</Link>
+                ))}
+              </div>
+            </div>
           </div>
           {/* App preview */}
-          <div className="relative">
+          <div>
             <Card className="overflow-hidden">
               <div className="flex items-center justify-between gap-3 border-b border-line bg-ink-900 px-4 py-3">
                 <div className="flex min-w-0 items-center gap-2 text-white"><Scale className="h-4 w-4 shrink-0" /><span className="truncate text-sm font-semibold">{t("home.preview.title")}</span></div>
@@ -100,16 +115,16 @@ export default function Home() {
                 </div>
               </div>
             </Card>
-            <div className="absolute -bottom-4 start-6 hidden rounded-md border border-line bg-white px-4 py-3 shadow-card sm:block">
+            <div className="mt-4 rounded-md border border-line bg-white px-4 py-3 shadow-card">
               <p className="text-xs font-semibold text-slate-900">{t("home.preview.blockedTitle")}</p>
-              <p className="mt-0.5 text-xl font-bold text-ink-900">47 <span className="text-xs font-normal text-slate-500">{t("home.preview.blockedSub", { count: "1,284" })}</span></p>
+              <p className="mt-0.5 text-xl font-bold text-ink-900">22 <span className="text-xs font-normal text-slate-500">{t("home.preview.blockedSub", { count: "172" })}</span></p>
             </div>
           </div>
         </div>
       </section>
 
       {/* Features */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-20">
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand">{t("home.features.eyebrow")}</p>
           <h2 className="mt-2 text-2xl font-semibold tracking-tight text-ink-900 sm:text-3xl">{t("home.features.title")}</h2>
@@ -128,7 +143,7 @@ export default function Home() {
 
       {/* Workflow */}
       <section className="border-y border-line bg-paper">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-20">
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand">{t("home.steps.eyebrow")}</p>
             <h2 className="mt-2 text-2xl font-semibold tracking-tight text-ink-900 sm:text-3xl">{t("home.steps.title")}</h2>
@@ -149,7 +164,7 @@ export default function Home() {
       </section>
 
       {/* Security strip */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-20">
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20">
         <div className="grid gap-10 lg:grid-cols-2 lg:items-center">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-red-700">{t("home.security.eyebrow")}</p>
@@ -178,12 +193,12 @@ export default function Home() {
 
       {/* FAQ */}
       <section className="border-t border-line bg-paper">
-        <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
+        <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 sm:py-20">
           <h2 className="text-2xl font-semibold tracking-tight text-ink-900 sm:text-3xl">{t("home.faq.title")}</h2>
           <div className="mt-8 divide-y divide-slate-200 rounded-lg border border-line bg-white">
             {FAQS.map((f) => (
               <details key={f.q} className="group px-5 py-4">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-slate-900"><span className="min-w-0 break-words">{f.q}</span><ChevronDown className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-180" /></summary>
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-slate-900"><span className="min-w-0 break-words">{f.q}</span><ChevronDown className="h-4 w-4 shrink-0 text-slate-500 transition-transform group-open:rotate-180" /></summary>
                 <p className="mt-2 text-sm leading-relaxed text-slate-600">{f.a}</p>
               </details>
             ))}
@@ -193,14 +208,14 @@ export default function Home() {
 
       {/* CTA */}
       <section className="bg-ink-900">
-        <div className="mx-auto max-w-7xl px-4 py-16 text-center sm:px-6">
+        <div className="mx-auto max-w-7xl px-4 py-16 text-center sm:px-6 sm:py-20">
           <h2 className="font-display text-2xl font-semibold text-white sm:text-3xl lg:text-4xl">{t("home.cta.title")}</h2>
           <p className="mx-auto mt-3 max-w-xl text-slate-300">{t("home.cta.sub")}</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link href="/app" className="inline-flex h-11 items-center gap-2 rounded-md bg-brand px-5 text-sm font-medium text-white hover:bg-brand-dark">{t("nav.openApp")} <ArrowRight className="h-4 w-4 rtl:-scale-x-100" /></Link>
             <Link href="/auth/sign-up" className="inline-flex h-11 items-center rounded-md border border-white/30 px-5 text-sm font-medium text-white hover:bg-white/10">{t("nav.signUp")}</Link>
           </div>
-          <p className="mt-5 text-xs text-slate-400">{t("home.cta.note")}</p>
+          <p className="mt-5 text-xs text-slate-500">{t("home.cta.note")}</p>
         </div>
       </section>
       <Footer />
