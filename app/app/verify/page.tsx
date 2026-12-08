@@ -55,7 +55,7 @@ export default function VerifyPage() {
 
   const exportReport = () => {
     if (!result) return;
-    const body = `MERAHAQ — VERIFICATION REPORT (DEMO)\n\nOverall status: ${result.status}\nVerification score: ${result.score}/100\nCitation accuracy: ${result.citationAccuracy}%\n\nSUBMITTED ANSWER\n${text}\n\nREFERENCES PROVIDED\n${refs || "None provided"}\n\nCLAIM-BY-CLAIM BREAKDOWN\n${result.claims.map((c, i) => `${i + 1}. [${c.status.toUpperCase()}] ${c.text}\n   Source: ${c.source}\n   Note: ${c.note}`).join("\n\n")}\n\nSUGGESTED CORRECTIONS\n${result.corrections.map((c) => `- ${c}`).join("\n")}\n\nDisclaimer: simulated verification against a demonstration corpus, not legal validation.`;
+    const body = `NIGEHBAN: VERIFICATION REPORT (DEMO)\n\nOverall status: ${result.status}\nVerification score: ${result.score}/100\nCitation accuracy: ${result.citationAccuracy}%\n\nSUBMITTED ANSWER\n${text}\n\nREFERENCES PROVIDED\n${refs || "None provided"}\n\nCLAIM-BY-CLAIM BREAKDOWN\n${result.claims.map((c, i) => `${i + 1}. [${c.status.toUpperCase()}] ${c.text}\n   Source: ${c.source}\n   Note: ${c.note}`).join("\n\n")}\n\nSUGGESTED CORRECTIONS\n${result.corrections.map((c) => `- ${c}`).join("\n")}\n\nDisclaimer: simulated verification against a demonstration corpus, not legal validation.`;
     downloadFile("verification-report.txt", body);
     toast(t("verify.toastExportedTitle"), t("verify.toastExportedBody"));
   };
@@ -76,7 +76,7 @@ export default function VerifyPage() {
             <div>
               <label htmlFor="v-text" className="mb-1.5 block text-sm font-medium text-slate-700">{t("verify.answerLabel")}</label>
               <Textarea id="v-text" rows={9} value={text} onChange={(e) => setText(e.target.value)} placeholder={t("verify.answerPlaceholder")} />
-              <p className="mt-1 text-xs text-slate-400">{t("verify.chars", { n: text.length })}</p>
+              <p className="mt-1 text-xs text-slate-500">{t("verify.chars", { n: text.length })}</p>
             </div>
             <div>
               <label htmlFor="v-refs" className="mb-1.5 block text-sm font-medium text-slate-700">{t("verify.refsLabel")}</label>

@@ -83,12 +83,12 @@ export default function NotificationsPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1"><p className="break-words text-sm font-semibold text-slate-900">{n.title}</p>{!n.read && <span className="h-2 w-2 shrink-0 rounded-full bg-brand" title={t("notifications.unreadTitle")} />}<Badge tone="slate">{t(`notifications.kind.${n.kind}`)}</Badge></div>
                     <p className="mt-0.5 break-words text-sm leading-relaxed text-slate-600">{n.body}</p>
-                    <p className="mt-1 text-xs text-slate-400">{n.time}</p>
+                    <p className="mt-1 text-xs text-slate-500">{n.time}</p>
                     <a href={linkFor(n)} onClick={() => markOne(n.id)} className="mt-1.5 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-brand hover:text-brand-dark">{t("notifications.viewAction")} <ArrowUpRight className="h-3.5 w-3.5" /></a>
                   </div>
                   <div className="flex shrink-0 items-start gap-1">
                     {!n.read && <button onClick={() => markOne(n.id)} className="min-h-11 rounded-md px-2 py-1 text-xs font-medium text-brand hover:bg-brand-light">{t("notifications.markRead")}</button>}
-                    <button onClick={() => remove(n.id)} className="flex min-h-11 min-w-11 items-center justify-center rounded-md p-2 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label={t("notifications.deleteAria")}><Trash2 className="h-4 w-4" /></button>
+                    <button onClick={() => remove(n.id)} className="flex min-h-11 min-w-11 items-center justify-center rounded-md p-2 text-slate-500 hover:bg-red-50 hover:text-red-600" aria-label={t("notifications.deleteAria")}><Trash2 className="h-4 w-4" /></button>
                   </div>
                 </div>
               );

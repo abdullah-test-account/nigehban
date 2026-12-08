@@ -1,4 +1,4 @@
-// Lightweight English + Urdu i18n for MeraHaq — no new dependency.
+// Lightweight English + Urdu i18n for Nigehban: no new dependency.
 // Usage: wrap the app in <LanguageProvider>, then const { t, locale, setLocale } = useLanguage().
 // Dictionaries are split: shared strings live here (brand/nav/common); page strings live
 // in lib/i18n/*.ts fragments (marketing, appcore, apptools) and are merged below.
@@ -9,7 +9,7 @@ import { dict as appcoreDict } from "./i18n/appcore";
 import { dict as apptoolsDict } from "./i18n/apptools";
 
 export type Locale = "en" | "ur";
-export const LANGUAGE_KEY = "merahaq-language";
+export const LANGUAGE_KEY = "nigehban-language";
 export type DictNode = { [key: string]: string | DictNode };
 export type Dict = { en: DictNode; ur: DictNode };
 
@@ -26,14 +26,14 @@ function mergeDicts(...dicts: Dict[]): Dict {
 const CORE: Dict = {
   en: {
     brand: {
-      name: "MeraHaq",
-      nameUrdu: "میرا حق",
+      name: "Nigehban",
+      nameUrdu: "نگہبان",
       tagline: "Pakistan's AI legal assistant, verified and secured",
       legalAssistant: "Legal Assistant",
       pakistanLegal: "Pakistan · Legal Assistant",
-      demoDisclaimer: "MeraHaq — demonstration platform. Answers are general legal information, not legal advice. Data is stored only in your browser.",
+      demoDisclaimer: "Nigehban: demonstration platform. Answers are general legal information, not legal advice. Data is stored only in your browser.",
       footerTagline: "Pakistan's AI legal assistant, verified and secured. Multi-agent research, document analysis and draft generation for Pakistani law.",
-      copyright: "© 2026 MeraHaq. Demonstration platform — answers are general legal information, not legal advice.",
+      copyright: "© 2026 Nigehban. Demonstration platform: answers are general legal information, not legal advice.",
       builtFor: "Built for the people of Pakistan · English & Urdu",
     },
     nav: {
@@ -124,14 +124,14 @@ const CORE: Dict = {
   },
   ur: {
     brand: {
-      name: "MeraHaq",
-      nameUrdu: "میرا حق",
-      tagline: "پاکستان کا اے آئی قانونی معاون — تصدیق شدہ اور محفوظ",
+      name: "Nigehban",
+      nameUrdu: "نگہبان",
+      tagline: "پاکستان کا اے آئی قانونی معاون: تصدیق شدہ اور محفوظ",
       legalAssistant: "قانونی معاون",
       pakistanLegal: "پاکستان · قانونی معاون",
-      demoDisclaimer: "میرا حق — نمائشی پلیٹ فارم۔ جوابات عام قانونی معلومات ہیں، قانونی مشورہ نہیں۔ ڈیٹا صرف آپ کے براؤزر میں محفوظ ہوتا ہے۔",
-      footerTagline: "پاکستان کا اے آئی قانونی معاون — تصدیق شدہ اور محفوظ۔ پاکستانی قانون کے لیے ملٹی ایجنٹ تحقیق، دستاویزات کا تجزیہ اور مسودہ سازی۔",
-      copyright: "© 2026 میرا حق۔ نمائشی پلیٹ فارم — جوابات عام قانونی معلومات ہیں، قانونی مشورہ نہیں۔",
+      demoDisclaimer: "نگہبان: نمائشی پلیٹ فارم۔ جوابات عام قانونی معلومات ہیں، قانونی مشورہ نہیں۔ ڈیٹا صرف آپ کے براؤزر میں محفوظ ہوتا ہے۔",
+      footerTagline: "پاکستان کا اے آئی قانونی معاون: تصدیق شدہ اور محفوظ۔ پاکستانی قانون کے لیے ملٹی ایجنٹ تحقیق، دستاویزات کا تجزیہ اور مسودہ سازی۔",
+      copyright: "© 2026 نگہبان۔ نمائشی پلیٹ فارم: جوابات عام قانونی معلومات ہیں، قانونی مشورہ نہیں۔",
       builtFor: "پاکستان کے لوگوں کے لیے بنایا گیا · انگریزی اور اردو",
     },
     nav: {
@@ -301,7 +301,7 @@ export function useLanguage(): LanguageContextValue {
   return useContext(LanguageContext);
 }
 
-// EN | اردو pill toggle — used in MarketingNav and the AppShell header.
+// EN | اردو pill toggle: used in MarketingNav and the AppShell header.
 export function LanguageSwitcher({ className = "" }: { className?: string }) {
   const { locale, setLocale } = useLanguage();
   const base = "flex items-center rounded-md border border-line bg-white text-xs font-semibold";

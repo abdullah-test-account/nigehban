@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { ToastProvider } from "@/components/ui/toast";
 import { LanguageProvider } from "@/lib/i18n";
+import { ThemeProvider } from "@/lib/theme";
 
 export const metadata: Metadata = {
-  title: "MeraHaq — Pakistan's AI Legal Assistant",
+  title: "Nigehban: Pakistan's AI Legal Assistant",
   description: "Multi-agent RAG-based legal assistance for Pakistani law, with prompt injection detection and verified answers. Available in English and Urdu.",
 };
 
@@ -18,9 +19,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <LanguageProvider>
-          <ToastProvider>{children}</ToastProvider>
+          <ThemeProvider>
+            <ToastProvider>{children}</ToastProvider>
+          </ThemeProvider>
         </LanguageProvider>
-        <script dangerouslySetInnerHTML={{ __html: `try{var l=(new URLSearchParams(location.search).get('lang'))||localStorage.getItem('merahaq-language')||'en';if(l==='ur'){document.documentElement.lang='ur';document.documentElement.dir='rtl';document.documentElement.classList.add('lang-ur')}if(JSON.parse(localStorage.getItem('merahaq-settings')||'{}').dark){document.documentElement.classList.add('dark')}}catch(e){}` }} />
+        {/* Boot script: language/direction, dark mode and accent theme are
+            applied before paint so the first render never flashes the
+            defaults. Theme ids are validated against the curated list. */}
+        <script dangerouslySetInnerHTML={{ __html: `try{var l=(new URLSearchParams(location.search).get('lang'))||localStorage.getItem('nigehban-language')||'en';if(l==='ur'){document.documentElement.lang='ur';document.documentElement.dir='rtl';document.documentElement.classList.add('lang-ur')}if(JSON.parse(localStorage.getItem('nigehban-settings')||'{}').dark){document.documentElement.classList.add('dark')}var th=localStorage.getItem('nigehban-theme-color')||'emerald';if(['emerald','cobalt','violet','teal','gold','crimson','slate','rose'].indexOf(th)>=0){document.documentElement.dataset.theme=th}}catch(e){}` }} />
       </body>
     </html>
   );

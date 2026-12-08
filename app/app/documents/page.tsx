@@ -29,17 +29,17 @@ export default function DocumentsPage() {
 
   useEffect(() => {
     setDocs(SAMPLE_DOCS.map((d) => ({ id: d.id, name: d.name, type: d.type, size: d.size, date: d.date, status: d.status })));
-    setHistory(load("merahaq-doc-history", [
-      { id: "rent-agreement", name: "Residential Rent Agreement — Lahore", time: "2 Dec 2026, 11:24", risks: 2 },
-      { id: "employment-contract", name: "Employment Contract — Marketing Executive", time: "28 Nov 2026, 12:05", risks: 1 },
-      { id: "legal-notice", name: "Legal Notice — Cheque Dishonour (489-F)", time: "25 Nov 2026, 15:40", risks: 1 },
+    setHistory(load("nigehban-doc-history", [
+      { id: "rent-agreement", name: "Residential Rent Agreement: Lahore", time: "2 Dec 2026, 11:24", risks: 2 },
+      { id: "employment-contract", name: "Employment Contract: Marketing Executive", time: "28 Nov 2026, 12:05", risks: 1 },
+      { id: "legal-notice", name: "Legal Notice: Cheque Dishonour (489-F)", time: "25 Nov 2026, 15:40", risks: 1 },
     ]));
-    setSavedIds(load("merahaq-saved-docs", []));
-    setDocNames(load("merahaq-saved-doc-names", {}));
+    setSavedIds(load("nigehban-saved-docs", []));
+    setDocNames(load("nigehban-saved-doc-names", {}));
   }, []);
-  useEffect(() => { save("merahaq-doc-history", history); }, [history]);
-  useEffect(() => { save("merahaq-saved-docs", savedIds); }, [savedIds]);
-  useEffect(() => { save("merahaq-saved-doc-names", docNames); }, [docNames]);
+  useEffect(() => { save("nigehban-doc-history", history); }, [history]);
+  useEffect(() => { save("nigehban-saved-docs", savedIds); }, [savedIds]);
+  useEffect(() => { save("nigehban-saved-doc-names", docNames); }, [docNames]);
 
   const isUploaded = (doc: UploadedDoc) => doc.id.startsWith("upload-");
   // Progress through the 5 steps: 0 Upload, 1 Review details, 2 Analyse,
@@ -62,7 +62,7 @@ export default function DocumentsPage() {
       const risks = result.clauses.filter((c) => c.risk === "risk").length;
       setHistory((prev) => [{ id: doc.id, name: doc.name, time: fmtDate(new Date()), risks }, ...prev.filter((h) => h.id !== doc.id)]);
       setDocs((prev) => prev.map((d) => (d.id === doc.id ? { ...d, status: "Analysed" } : d)));
-      logActivity({ kind: "Document", title: doc.name, detail: isUploaded(doc) ? "Sample analysis shown — this demo does not read uploaded files" : `Analysis complete · ${risks} risky clause${risks === 1 ? "" : "s"} found` });
+      logActivity({ kind: "Document", title: doc.name, detail: isUploaded(doc) ? "Sample analysis shown: this demo does not read uploaded files" : `Analysis complete · ${risks} risky clause${risks === 1 ? "" : "s"} found` });
       toast(t("documents.toastAnalysisTitle"), t("documents.toastAnalysisBody", { name: doc.name, risks, s: risks === 1 ? "" : "s", scan: det.verdict === "allowed" ? t("security.verdict.allowed") : det.category }));
     }, 1400);
   };
@@ -89,8 +89,8 @@ export default function DocumentsPage() {
   const activeDoc = docs.find((d) => d.id === activeId);
   const exportAnalysis = () => {
     if (!analysis || !activeDoc) return;
-    const sampleLine = isUploaded(activeDoc) ? "SAMPLE ANALYSIS — this demo does not read uploaded files' text. The findings below are a sample, not an analysis of your document.\n\n" : "";
-    const text = `MERAHAQ — DOCUMENT ANALYSIS (DEMO)\n${activeDoc.name}\n\n${sampleLine}OVERVIEW\n${analysis.overview}\n\nKEY CLAUSES\n${analysis.clauses.map((c) => `- ${c.title} [${c.risk}]: ${c.text}`).join("\n")}\n\nRISKS\n${analysis.risks.map((r) => `- ${r}`).join("\n")}\n\nMISSING INFORMATION\n${analysis.missing.map((m) => `- ${m}`).join("\n")}\n\nOBSERVATIONS\n${analysis.observations.map((o) => `- ${o}`).join("\n")}\n\nSUGGESTED QUESTIONS\n${analysis.questions.map((q) => `- ${q}`).join("\n")}\n\nDisclaimer: demonstration analysis, not legal advice.`;
+    const sampleLine = isUploaded(activeDoc) ? "SAMPLE ANALYSIS: this demo does not read uploaded files' text. The findings below are a sample, not an analysis of your document.\n\n" : "";
+    const text = `NIGEHBAN: DOCUMENT ANALYSIS (DEMO)\n${activeDoc.name}\n\n${sampleLine}OVERVIEW\n${analysis.overview}\n\nKEY CLAUSES\n${analysis.clauses.map((c) => `- ${c.title} [${c.risk}]: ${c.text}`).join("\n")}\n\nRISKS\n${analysis.risks.map((r) => `- ${r}`).join("\n")}\n\nMISSING INFORMATION\n${analysis.missing.map((m) => `- ${m}`).join("\n")}\n\nOBSERVATIONS\n${analysis.observations.map((o) => `- ${o}`).join("\n")}\n\nSUGGESTED QUESTIONS\n${analysis.questions.map((q) => `- ${q}`).join("\n")}\n\nDisclaimer: demonstration analysis, not legal advice.`;
     const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a"); a.href = url; a.download = `analysis-${activeDoc.id}.txt`; a.click(); URL.revokeObjectURL(url);
@@ -109,12 +109,12 @@ export default function DocumentsPage() {
   return (
     <AppShell title={t("documents.title")} subtitle={t("documents.subtitle")}>
       {/* 5-step indicator */}
-      <ol className="mb-6 flex flex-wrap items-center gap-2 text-xs font-medium" aria-label={t("documents.stepsLabel")}>
+      <ol className="mb-6 flex w-full items-center text-xs font-medium" aria-label={t("documents.stepsLabel")}>
         {[0, 1, 2, 3, 4].map((i) => (
-          <li key={i} className="flex items-center gap-2" aria-current={stepIdx === i ? "step" : undefined}>
-            <span className={cn("flex h-6 w-6 items-center justify-center rounded-full", stepIdx >= i ? "bg-ink-900 text-white" : "bg-slate-200 text-slate-500")}>{stepIdx > i ? "✓" : i + 1}</span>
-            <span className={stepIdx === i ? "text-slate-900" : "text-slate-500"}>{t(`documents.step${i}`)}</span>
-            {i < 4 && <span className="mx-1 text-slate-300">—</span>}
+          <li key={i} className="flex min-w-0 flex-1 items-center gap-2" aria-current={stepIdx === i ? "step" : undefined}>
+            <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-full", stepIdx >= i ? "bg-brand text-white" : "bg-slate-200 text-slate-500")}>{stepIdx > i ? "✓" : i + 1}</span>
+            <span className={cn("min-w-0 truncate", stepIdx === i ? "text-slate-900" : "text-slate-500")}>{t(`documents.step${i}`)}</span>
+            {i < 4 && <span className="mx-2 h-px min-w-4 flex-1 bg-slate-300 dark:bg-slate-600" aria-hidden="true" />}
           </li>
         ))}
       </ol>
@@ -212,12 +212,12 @@ export default function DocumentsPage() {
                     </div>
                   )}
                   <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-2">
-                  {/* Preview — sample documents only; uploaded files get no invented preview */}
+                  {/* Preview: sample documents only; uploaded files get no invented preview */}
                   {isUploaded(activeDoc) ? (
                     <Card className="min-w-0">
                       <CardHeader title={t("documents.previewTitle")} sub={t("documents.previewSub")} />
                       <div className="px-5 py-6 text-center">
-                        <FileQuestion className="mx-auto h-8 w-8 text-slate-400" />
+                        <FileQuestion className="mx-auto h-8 w-8 text-slate-500" />
                         <p className="mt-3 text-sm font-semibold text-slate-900">{t("documents.previewNotAvailable")}</p>
                         <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-slate-500">{t("documents.previewNotAvailableBody")}</p>
                       </div>

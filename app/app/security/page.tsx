@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import AppShell from "@/components/AppShell";
 import { Card, CardHeader, Badge, Button, Textarea, Stat, EmptyState } from "@/components/ui/primitives";
+import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/toast";
 import { detectPrompt, EXAMPLE_PROMPTS, newSecurityEvent, SEED_SECURITY_EVENTS } from "@/lib/mock";
 import { load, save, KEYS } from "@/lib/store";
@@ -32,7 +33,7 @@ function Gauge({ score }: { score: number }) {
         <line x1="100" y1="95" x2={x} y2={y} stroke="#0B1F3A" strokeWidth="3" strokeLinecap="round" />
         <circle cx="100" cy="95" r="6" fill="#0B1F3A" />
       </svg>
-      <div className="absolute inset-x-0 bottom-0 text-center"><p className="text-3xl font-bold text-slate-900">{score}<span className="text-base text-slate-400">/100</span></p><p className="text-xs text-slate-500">{t("security.riskScoreLabel")}</p></div>
+      <div className="absolute inset-x-0 bottom-0 text-center"><p className="text-3xl font-bold text-slate-900">{score}<span className="text-base text-slate-500">/100</span></p><p className="text-xs text-slate-500">{t("security.riskScoreLabel")}</p></div>
       </div>
       <p className="mt-2 text-center text-sm font-medium text-slate-800">{band}</p>
       <div className="relative mt-3 h-2 overflow-hidden rounded-full" dir="ltr" aria-hidden="true">
@@ -100,7 +101,7 @@ export default function SecurityPage() {
       setHistory((prev) => [ev, ...prev]);
       setScanning(false);
       if (d.verdict === "blocked") toast(t("security.toastBlockedTitle"), t("security.toastBlockedBody", { category: d.category, score: d.score }), "error");
-      else if (d.verdict === "flagged") toast(t("security.toastFlaggedTitle"), t("security.toastFlaggedBody", { category: d.category, score: d.score }), "info");
+      else if (d.verdict === "flagged") toast(t("security.toastFlaggedTitle"), t("security.toastFlaggedBody", { category: d.category, score: d.score }), "warning");
       else toast(t("security.toastAllowedTitle"), t("security.toastAllowedBody"));
     }, 600);
   };
@@ -179,10 +180,9 @@ export default function SecurityPage() {
       <Card className="mt-6">
         <CardHeader title={t("security.historyTitle")} sub={t("security.historySub")} />
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-5 py-3">
-          <div className="relative w-full sm:w-auto"><Search className="absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("security.searchPlaceholder")} aria-label={t("security.searchAria")} className="h-11 w-full rounded-md border border-line bg-white ps-8 pe-2 text-xs sm:h-9 sm:w-44" /></div>
-          <select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={t("security.filterAria")} className="h-11 rounded-md border border-line bg-white px-2 text-xs sm:h-9">
-            <option value="All">{t("common.all")}</option><option value="Blocked">{t("security.filterBlocked")}</option><option value="Flagged">{t("security.filterFlagged")}</option><option value="Allowed">{t("security.filterAllowed")}</option><option value="Critical">{t("security.filterCritical")}</option><option value="High">{t("security.filterHigh")}</option>
-          </select>
+          <div className="relative w-full sm:w-auto"><Search className="absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("security.searchPlaceholder")} aria-label={t("security.searchAria")} className="h-11 w-full rounded-md border border-line bg-white ps-8 pe-2 text-xs sm:h-9 sm:w-44" /></div>
+          <Select value={filter} onChange={setFilter} ariaLabel={t("security.filterAria")} className="w-full sm:w-auto" buttonClassName="text-xs sm:h-9"
+            options={[{ value: "All", label: t("common.all") }, { value: "Blocked", label: t("security.filterBlocked") }, { value: "Flagged", label: t("security.filterFlagged") }, { value: "Allowed", label: t("security.filterAllowed") }, { value: "Critical", label: t("security.filterCritical") }, { value: "High", label: t("security.filterHigh") }]} />
           <Button variant="outline" className="min-h-[44px] sm:min-h-[36px]" onClick={clearHistory}>{t("security.clearHistory")}</Button>
         </div>
         {filtered.length === 0 ? (

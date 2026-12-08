@@ -3,8 +3,35 @@
 @tailwind utilities;
 
 :root { color-scheme: light; }
+/* Accent theme (2026-12-08): the brand palette is driven by CSS variables
+   so the theme picker can recolour the whole app at runtime. --accent-rgb is
+   the main accent, --accent-strong-rgb the darker hover/active shade,
+   --accent-soft-rgb the pale tint (light mode), --accent-light-rgb the light
+   tint used for accent text in dark mode. Emerald is the default. */
+:root {
+  --accent-rgb: 14 124 107;
+  --accent-strong-rgb: 10 95 83;
+  --accent-soft-rgb: 230 244 241;
+  --accent-light-rgb: 45 212 191;
+}
+:root[data-theme="cobalt"] { --accent-rgb: 29 78 216; --accent-strong-rgb: 30 64 175; --accent-soft-rgb: 219 234 254; --accent-light-rgb: 96 165 250; }
+:root[data-theme="violet"] { --accent-rgb: 109 40 217; --accent-strong-rgb: 91 33 182; --accent-soft-rgb: 237 233 254; --accent-light-rgb: 167 139 250; }
+:root[data-theme="teal"] { --accent-rgb: 15 118 110; --accent-strong-rgb: 17 94 89; --accent-soft-rgb: 204 251 241; --accent-light-rgb: 45 212 191; }
+:root[data-theme="gold"] { --accent-rgb: 180 83 9; --accent-strong-rgb: 146 64 14; --accent-soft-rgb: 254 243 199; --accent-light-rgb: 251 191 36; }
+:root[data-theme="crimson"] { --accent-rgb: 190 18 60; --accent-strong-rgb: 159 18 57; --accent-soft-rgb: 255 228 230; --accent-light-rgb: 251 113 133; }
+:root[data-theme="slate"] { --accent-rgb: 71 85 105; --accent-strong-rgb: 51 65 85; --accent-soft-rgb: 241 245 249; --accent-light-rgb: 148 163 184; }
+:root[data-theme="rose"] { --accent-rgb: 190 24 93; --accent-strong-rgb: 157 23 77; --accent-soft-rgb: 252 231 243; --accent-light-rgb: 244 114 182; }
+/* In dark mode the pale tint becomes a dark tint so accent panels stay readable. */
+.dark { --accent-soft-rgb: 18 59 52; }
+.dark[data-theme="cobalt"] { --accent-soft-rgb: 23 37 84; }
+.dark[data-theme="violet"] { --accent-soft-rgb: 46 26 89; }
+.dark[data-theme="teal"] { --accent-soft-rgb: 19 60 53; }
+.dark[data-theme="gold"] { --accent-soft-rgb: 58 42 16; }
+.dark[data-theme="crimson"] { --accent-soft-rgb: 59 26 32; }
+.dark[data-theme="slate"] { --accent-soft-rgb: 30 41 59; }
+.dark[data-theme="rose"] { --accent-soft-rgb: 59 26 43; }
 /* Safety net: a grid item's automatic minimum size (its content's
-   min-content width, e.g. a <select> with long options) must never force
+   min-content width, e.g. a select control with long options) must never force
    a grid track wider than the viewport on mobile. */
 .grid > * { min-width: 0; }
 html { -webkit-text-size-adjust: 100%; }
@@ -24,11 +51,19 @@ body { @apply bg-paper text-slate-800 antialiased; font-family: Inter, system-ui
 .dark .bg-slate-50 { background-color: #16283F !important; }
 .dark .bg-slate-100 { background-color: #1A2E47 !important; }
 /* 2026-12-08 dark-mode fixes: the header used bg-white/95 and nav items use
-   hover:bg-slate-100 / hover:bg-slate-50 — neither class matches the plain
+   hover:bg-slate-100 / hover:bg-slate-50, neither class matches the plain
    .bg-white / .bg-slate-100 overrides above, so in dark mode the header
    stayed white and hovered items became a light pill with light (invisible)
    text. These variant overrides close that gap app-wide. */
 .dark .bg-white\/95 { background-color: rgba(16,31,51,.95) !important; }
+/* Opacity variants have no plain-class match above, so in dark mode they
+   stayed light: the Agents pipeline cards (bg-white/70 on bg-slate-50/60)
+   rendered as a light-grey panel with white titles, unreadable. The same
+   gap affected the active-document and unread-notification tints. */
+.dark .bg-white\/70 { background-color: rgba(16,31,51,.7) !important; }
+.dark .bg-slate-50\/60 { background-color: rgba(22,40,63,.6) !important; }
+.dark .bg-brand-light\/50 { background-color: rgb(var(--accent-soft-rgb) / .5) !important; }
+.dark .bg-brand-light\/30 { background-color: rgb(var(--accent-soft-rgb) / .3) !important; }
 .dark .hover\:bg-slate-100:hover { background-color: #1A2E47 !important; }
 .dark .hover\:bg-slate-50:hover { background-color: #16283F !important; }
 .dark .hover\:bg-slate-200:hover { background-color: #223A57 !important; }
@@ -36,7 +71,7 @@ body { @apply bg-paper text-slate-800 antialiased; font-family: Inter, system-ui
 .dark .text-ink-900 { color: #F1F5F9 !important; }
 /* Light panels / badge tones must stay readable in dark mode: darken the
    panel and lighten the text so light text never sits on a light panel. */
-.dark .bg-brand-light { background-color: #123B34 !important; }
+.dark .bg-brand-light { background-color: rgb(var(--accent-soft-rgb)) !important; }
 .dark .bg-red-50 { background-color: #3B1A1A !important; }
 .dark .bg-emerald-50 { background-color: #0F2E28 !important; }
 .dark .bg-amber-50 { background-color: #3A2A10 !important; }
@@ -49,8 +84,8 @@ body { @apply bg-paper text-slate-800 antialiased; font-family: Inter, system-ui
 .dark .text-amber-800 { color: #FCD34D !important; }
 .dark .text-blue-700 { color: #93C5FD !important; }
 .dark .text-violet-700 { color: #C4B5FD !important; }
-.dark .text-brand { color: #2DD4BF !important; }
-.dark .text-brand-dark { color: #5EEAD4 !important; }
+.dark .text-brand { color: rgb(var(--accent-light-rgb)) !important; }
+.dark .text-brand-dark { color: rgb(var(--accent-light-rgb)) !important; }
 .dark input, .dark textarea, .dark select { background-color: #16283F !important; color: #E2E8F0 !important; border-color: #2A425F !important; }
 .dark .shadow-card { box-shadow: 0 1px 2px rgba(0,0,0,.4) !important; }
 
@@ -69,10 +104,10 @@ html[lang="ur"] h1, html[lang="ur"] h2, html[lang="ur"] h3, html[lang="ur"] .fon
 html.lang-ur h1, html.lang-ur h2, html.lang-ur h3, html.lang-ur .font-display { font-family: 'Noto Nastaliq Urdu', 'Noto Naskh Arabic', serif; line-height: 2.1; }
 html[lang="ur"] input, html[lang="ur"] textarea, html[lang="ur"] select, html[lang="ur"] button,
 html.lang-ur input, html.lang-ur textarea, html.lang-ur select, html.lang-ur button { font-family: 'Noto Naskh Arabic', 'Noto Nastaliq Urdu', Inter, system-ui, sans-serif; }
-::selection { background: #0E7C6B; color: #fff; }
+::selection { background: rgb(var(--accent-rgb)); color: #fff; }
 .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
 .scrollbar-thin::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 3px; }
-input:focus, textarea:focus, select:focus, button:focus-visible, a:focus-visible { outline: 2px solid #0E7C6B; outline-offset: 1px; }
+input:focus, textarea:focus, select:focus, button:focus-visible, a:focus-visible { outline: 2px solid rgb(var(--accent-rgb)); outline-offset: 1px; }
 @keyframes pulse-dot { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
 .pulse-dot { animation: pulse-dot 1.4s ease-in-out infinite; }
 @keyframes shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }

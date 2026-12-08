@@ -10,7 +10,7 @@ import { PUBLIC_SITE_HIDDEN } from "@/lib/site";
 
 export default function Home() {
   const { t } = useLanguage();
-  // Temporary (2026-12-08): public site hidden — redirect to the app.
+  // Temporary (2026-12-08): public site hidden, redirect to the app.
   // Set PUBLIC_SITE_HIDDEN=false in lib/site.ts to unhide this page.
   if (PUBLIC_SITE_HIDDEN) return <PublicRedirect />;
   const a = MOCK_ANSWERS[0];
@@ -109,7 +109,7 @@ export default function Home() {
                   {a.provisions.slice(0, 2).map((p) => (
                     <div key={p.section} className="flex items-start gap-3 rounded-md border border-line px-3 py-2.5">
                       <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-ink-700" />
-                      <div className="min-w-0 break-words text-xs"><span className="font-semibold text-slate-900">{p.act} — {p.section}</span><span className="text-slate-500"> · {p.title}</span></div>
+                      <div className="min-w-0 break-words text-xs"><span className="font-semibold text-slate-900">{p.act}: {p.section}</span><span className="text-slate-500"> · {p.title}</span></div>
                     </div>
                   ))}
                 </div>

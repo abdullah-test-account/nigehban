@@ -2,10 +2,12 @@
 import { useEffect, useState } from "react";
 import AppShell from "@/components/AppShell";
 import { Card, CardHeader, Button, Input } from "@/components/ui/primitives";
+import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/toast";
 import { load, save, KEYS, DEFAULT_SETTINGS, type Settings } from "@/lib/store";
 import { LANGUAGE_KEY, useLanguage } from "@/lib/i18n";
-import { User, Globe, Moon, Bell, ShieldCheck, Trash2 } from "lucide-react";
+import { User, Globe, Moon, Bell, ShieldCheck, Trash2, Palette } from "lucide-react";
+import { ThemePicker } from "@/components/ThemePicker";
 
 function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
@@ -26,15 +28,15 @@ export default function SettingsPage() {
   const { t, locale, setLocale } = useLanguage();
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [savedTick, setSavedTick] = useState(false);
-  // Profile fields are a draft until "Save profile" is pressed — they are
+  // Profile fields are a draft until "Save profile" is pressed: they are
   // NOT auto-saved (toggles below are, and are labelled as such).
   const [draftName, setDraftName] = useState(DEFAULT_SETTINGS.name);
   const [draftEmail, setDraftEmail] = useState(DEFAULT_SETTINGS.email);
   const [confirmingClear, setConfirmingClear] = useState(false);
 
   // Load stored settings and reconcile the language with the global locale
-  // (merahaq-language). The global locale wins when the two disagree — e.g.
-  // after the header language switcher was used — and the reconciled value
+  // (nigehban-language). The global locale wins when the two disagree: e.g.
+  // after the header language switcher was used, and the reconciled value
   // is written back through the normal settings save path below.
   useEffect(() => {
     const loaded = load(KEYS.settings, DEFAULT_SETTINGS);
@@ -65,11 +67,11 @@ export default function SettingsPage() {
     toast(t("settings.toastProfileTitle"), t("settings.toastProfileBody"));
   };
   const clearAll = () => {
-    // Delete all MeraHaq data — but keep the language choice: deleting data
+    // Delete all Nigehban data, but keep the language choice: deleting data
     // must not silently switch the interface back to English.
     const keepLang = locale;
     Object.values(KEYS).forEach((k) => localStorage.removeItem(k));
-    localStorage.removeItem("merahaq-doc-history"); localStorage.removeItem("merahaq-recent-lib"); localStorage.removeItem("merahaq-saved-docs"); localStorage.removeItem("merahaq-saved-doc-names"); localStorage.removeItem("merahaq-generate-form");
+    localStorage.removeItem("nigehban-doc-history"); localStorage.removeItem("nigehban-recent-lib"); localStorage.removeItem("nigehban-saved-docs"); localStorage.removeItem("nigehban-saved-doc-names"); localStorage.removeItem("nigehban-generate-form");
     document.documentElement.classList.remove("dark");
     setSettings({ ...DEFAULT_SETTINGS, language: keepLang });
     setDraftName(DEFAULT_SETTINGS.name); setDraftEmail(DEFAULT_SETTINGS.email);
@@ -86,7 +88,7 @@ export default function SettingsPage() {
           <div className="space-y-4 px-5 py-5">
             <div className="flex items-center gap-4">
               <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-ink-900 text-lg font-bold text-white">{settings.name.split(" ").map((w) => w[0]).slice(0, 2).join("") || "?"}</span>
-              <div className="min-w-0"><p className="truncate font-semibold text-slate-900">{settings.name}</p><p className="break-all text-sm text-slate-500">{settings.email}</p><p className="text-xs text-slate-400">{t("settings.demoLine")}</p></div>
+              <div className="min-w-0"><p className="truncate font-semibold text-slate-900">{settings.name}</p><p className="break-all text-sm text-slate-500">{settings.email}</p><p className="text-xs text-slate-500">{t("settings.demoLine")}</p></div>
             </div>
             <div><label htmlFor="s-name" className="mb-1.5 block text-sm font-medium text-slate-700">{t("settings.nameLabel")}</label><Input id="s-name" value={draftName} onChange={(e) => setDraftName(e.target.value)} /></div>
             <div><label htmlFor="s-email" className="mb-1.5 block text-sm font-medium text-slate-700">{t("settings.emailLabel")}</label><Input id="s-email" type="email" value={draftEmail} onChange={(e) => setDraftEmail(e.target.value)} /></div>
@@ -99,13 +101,16 @@ export default function SettingsPage() {
             <CardHeader title={t("settings.langTitle")} sub={t("settings.langSub")} />
             <div className="space-y-4 px-5 py-5">
               <div className="flex items-center justify-between gap-4">
-                <div className="flex min-w-0 flex-1 items-center gap-3"><Globe className="h-5 w-5 shrink-0 text-slate-400" /><div className="min-w-0"><p className="text-sm font-medium text-slate-900">{t("settings.langLabel")}</p><p className="text-xs text-slate-500">{t("settings.langHint")}</p></div></div>
-                <select value={locale} onChange={(e) => changeLanguage(e.target.value as "en" | "ur")} aria-label={t("settings.langLabel")} className="h-11 shrink-0 rounded-md border border-line bg-white px-2 text-sm">
-                  <option value="en">{t("common.english")}</option><option value="ur">{t("common.urdu")} (Urdu)</option>
-                </select>
+                <div className="flex min-w-0 flex-1 items-center gap-3"><Globe className="h-5 w-5 shrink-0 text-slate-500" /><div className="min-w-0"><p className="text-sm font-medium text-slate-900">{t("settings.langLabel")}</p><p className="text-xs text-slate-500">{t("settings.langHint")}</p></div></div>
+                <Select value={locale} onChange={(v) => changeLanguage(v as "en" | "ur")} ariaLabel={t("settings.langLabel")} className="shrink-0" buttonClassName="w-auto"
+                  options={[{ value: "en", label: t("common.english") }, { value: "ur", label: `${t("common.urdu")} (Urdu)` }]} />
               </div>
               <div className="flex items-center justify-between gap-4">
-                <div className="flex min-w-0 flex-1 items-center gap-3"><Moon className="h-5 w-5 shrink-0 text-slate-400" /><div className="min-w-0"><p className="text-sm font-medium text-slate-900">{t("settings.darkLabel")}</p><p className="text-xs text-slate-500">{t("settings.darkHint")}</p></div></div>
+                <div className="flex min-w-0 flex-1 items-center gap-3"><Palette className="h-5 w-5 shrink-0 text-slate-500" /><div className="min-w-0"><p className="text-sm font-medium text-slate-900">{t("settings.themeLabel")}</p><p className="text-xs text-slate-500">{t("settings.themeHint")}</p></div></div>
+                <ThemePicker className="shrink-0" />
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex min-w-0 flex-1 items-center gap-3"><Moon className="h-5 w-5 shrink-0 text-slate-500" /><div className="min-w-0"><p className="text-sm font-medium text-slate-900">{t("settings.darkLabel")}</p><p className="text-xs text-slate-500">{t("settings.darkHint")}</p></div></div>
                 <Toggle checked={settings.dark} onChange={(v) => update({ dark: v })} label={t("settings.darkLabel")} />
               </div>
             </div>
@@ -116,7 +121,7 @@ export default function SettingsPage() {
             <div className="space-y-4 px-5 py-5">
               {NOTIF_ROWS.map((row) => (
                 <div key={row.key} className="flex items-center justify-between gap-4">
-                  <div className="flex min-w-0 flex-1 items-center gap-3"><Bell className="h-5 w-5 shrink-0 text-slate-400" /><div className="min-w-0"><p className="text-sm font-medium text-slate-900">{t(row.titleKey)}</p><p className="text-xs text-slate-500">{t(row.hintKey)}</p></div></div>
+                  <div className="flex min-w-0 flex-1 items-center gap-3"><Bell className="h-5 w-5 shrink-0 text-slate-500" /><div className="min-w-0"><p className="text-sm font-medium text-slate-900">{t(row.titleKey)}</p><p className="text-xs text-slate-500">{t(row.hintKey)}</p></div></div>
                   <Toggle checked={settings[row.key]} onChange={(v) => update({ [row.key]: v })} label={t(row.titleKey)} />
                 </div>
               ))}

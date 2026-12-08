@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/AppShell";
 import { Card, Badge, Input, EmptyState, Button } from "@/components/ui/primitives";
+import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/toast";
 import { SEED_ACTIVITY } from "@/lib/data";
 import { load, save, KEYS } from "@/lib/store";
@@ -31,8 +32,8 @@ export default function HistoryPage() {
 
   useEffect(() => {
     // Seed items are a fallback only when no real activity has ever been
-    // logged (no stored key). Once logActivity has written anything — even
-    // an empty list after clearing — the stored log is the truth.
+    // logged (no stored key). Once logActivity has written anything: even
+    // an empty list after clearing: the stored log is the truth.
     let stored: string | null = null;
     try { stored = localStorage.getItem(KEYS.activity); } catch { /* ignore */ }
     if (stored === null) { setItems(SEED_ACTIVITY); setIsSeeded(true); }
@@ -54,11 +55,10 @@ export default function HistoryPage() {
     <AppShell title={t("history.title")} subtitle={t("history.subtitle")}>
       <Card>
         <div className="flex flex-col gap-3 border-b border-line px-5 py-4 md:flex-row md:items-center">
-          <div className="relative flex-1"><Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("history.searchPlaceholder")} className="min-h-11 ps-9" aria-label={t("history.searchAria")} /></div>
+          <div className="relative flex-1"><Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" /><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("history.searchPlaceholder")} className="min-h-11 ps-9" aria-label={t("history.searchAria")} /></div>
           <div className="flex flex-wrap items-center gap-2">
-            <select value={kind} onChange={(e) => setKind(e.target.value)} aria-label={t("history.filterAria")} className="h-11 rounded-md border border-line bg-white px-3 text-sm">
-              {kinds.map((k) => <option key={k} value={k}>{k === "All" ? t("common.all") : t(`history.kind.${KIND_KEY[k] ?? "question"}`)}</option>)}
-            </select>
+            <Select value={kind} onChange={setKind} ariaLabel={t("history.filterAria")} className="w-full sm:w-auto"
+              options={kinds.map((k) => ({ value: k, label: k === "All" ? t("common.all") : t(`history.kind.${KIND_KEY[k] ?? "question"}`) }))} />
             <Button variant="outline" size="sm" className="min-h-11" onClick={() => setSortDesc(!sortDesc)}>{sortDesc ? t("history.newest") : t("history.oldest")}</Button>
             {confirmingClear ? (
               <span className="flex flex-wrap items-center gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-1.5">
@@ -84,7 +84,7 @@ export default function HistoryPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="break-words text-sm font-semibold text-slate-900">{a.title}</p>
                     <Badge tone="slate">{t(`history.kind.${KIND_KEY[a.kind] ?? "question"}`)}</Badge>
-                    <span className="ms-auto shrink-0 text-xs text-slate-400">{a.time}</span>
+                    <span className="ms-auto shrink-0 text-xs text-slate-500">{a.time}</span>
                   </div>
                   <p className="mt-0.5 break-words text-sm text-slate-600">{a.detail}</p>
                 </li>

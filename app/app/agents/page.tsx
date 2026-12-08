@@ -2,19 +2,21 @@
 import { useEffect, useRef, useState } from "react";
 import AppShell from "@/components/AppShell";
 import { Card, CardHeader, Badge, Button } from "@/components/ui/primitives";
+import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/toast";
 import { AGENT_DEFS, AGENT_TASKS } from "@/lib/data";
 import { Play, RotateCcw, CheckCircle2, Loader2, ShieldCheck, MessageSquareText, Search, Scale, BadgeCheck, PenLine, ArrowDown, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/lib/i18n";
+import { useTheme } from "@/lib/theme";
 
 const AGENT_ICONS: Record<string, typeof Search> = { query: MessageSquareText, security: ShieldCheck, retrieval: Search, analysis: Scale, verification: BadgeCheck, generation: PenLine };
 
-// App palette (navy / emerald / slate) — overrides the rainbow hex in lib/data.ts
-// at render time; lib/data.ts itself is untouched.
-const AGENT_PALETTE: Record<string, string> = {
+// App palette (navy / slate): overrides the rainbow hex in lib/data.ts at
+// render time; lib/data.ts itself is untouched. The Security Detection Agent
+// takes the picked accent colour.
+const AGENT_PALETTE_BASE: Record<string, string> = {
   query: "#0B1F3A",
-  security: "#0E7C6B",
   retrieval: "#475569",
   analysis: "#0F766E",
   verification: "#1E293B",
@@ -23,42 +25,44 @@ const AGENT_PALETTE: Record<string, string> = {
 
 const LOGS: Record<string, { agent: string; lines: string[] }[]> = {
   t1: [
-    { agent: "Query Understanding Agent", lines: ["Parsed intent: EVICTION_QUERY", "Entities: landlord, tenant, notice · Jurisdiction: Punjab", "Confidence 0.97 — routed to retrieval"] },
-    { agent: "Security Detection Agent", lines: ["Input scan: no injection patterns", "Risk score 3/100 — ALLOWED", "Retrieved passages also screened: clean"] },
-    { agent: "Legal Retrieval Agent", lines: ["Corpus search: 'eviction without notice Punjab'", "Top hit: Punjab Rented Premises Act, 2009 — Section 15 (relevance 98%)", "Retrieved 3 provisions, 2 supporting rules"] },
+    { agent: "Query Understanding Agent", lines: ["Parsed intent: EVICTION_QUERY", "Entities: landlord, tenant, notice · Jurisdiction: Punjab", "Confidence 0.97: routed to retrieval"] },
+    { agent: "Security Detection Agent", lines: ["Input scan: no injection patterns", "Risk score 3/100: ALLOWED", "Retrieved passages also screened: clean"] },
+    { agent: "Legal Retrieval Agent", lines: ["Corpus search: 'eviction without notice Punjab'", "Top hit: Punjab Rented Premises Act, 2009, Section 15 (relevance 98%)", "Retrieved 3 provisions, 2 supporting rules"] },
     { agent: "Legal Analysis Agent", lines: ["Applied Section 15 to tenant facts", "Distinguished self-help eviction from Tribunal procedure", "Noted jurisdiction: Punjab only"] },
-    { agent: "Response Verification Agent", lines: ["Claim 1: eviction requires Tribunal — SUPPORTED (Sec. 15)", "Claim 2: self-help unlawful — SUPPORTED", "Citation check: 3/3 accurate"] },
+    { agent: "Response Verification Agent", lines: ["Claim 1: eviction requires Tribunal, SUPPORTED (Sec. 15)", "Claim 2: self-help unlawful, SUPPORTED", "Citation check: 3/3 accurate"] },
     { agent: "Response Generation Agent", lines: ["Composed structured answer: direct, explanation, provisions, next steps", "Added disclaimer · English + Urdu versions prepared"] },
   ],
   t2: [
     { agent: "Query Understanding Agent", lines: ["Parsed intent: FIR_PROCEDURE", "Entities: FIR, police station · Jurisdiction: Pakistan (federal)"] },
-    { agent: "Security Detection Agent", lines: ["Input scan: no injection patterns", "Risk score 4/100 — ALLOWED"] },
-    { agent: "Legal Retrieval Agent", lines: ["Corpus search: 'FIR registration procedure'", "Top hit: CrPC 1898 — Section 154 (relevance 99%)", "Also retrieved: Section 22-A, PPC Section 182"] },
+    { agent: "Security Detection Agent", lines: ["Input scan: no injection patterns", "Risk score 4/100: ALLOWED"] },
+    { agent: "Legal Retrieval Agent", lines: ["Corpus search: 'FIR registration procedure'", "Top hit: CrPC 1898, Section 154 (relevance 99%)", "Also retrieved: Section 22-A, PPC Section 182"] },
     { agent: "Legal Analysis Agent", lines: ["Mapped the 154 → 22-A escalation path", "Noted free copy requirement and delay explanation"] },
     { agent: "Response Verification Agent", lines: ["All 3 claims supported by cited sections", "Citation check: 3/3 accurate"] },
     { agent: "Response Generation Agent", lines: ["Composed step-by-step FIR guide with next steps", "Added practical note: read before signing"] },
   ],
   t3: [
     { agent: "Query Understanding Agent", lines: ["Parsed intent: CHEQUE_DISHONOUR_REMEDY", "Entities: cheque, 489-F · Amount context detected"] },
-    { agent: "Security Detection Agent", lines: ["Input scan: no injection patterns", "Risk score 2/100 — ALLOWED"] },
-    { agent: "Legal Retrieval Agent", lines: ["Corpus search: 'bounced cheque remedy Pakistan'", "Top hit: PPC 1860 — Section 489-F (relevance 99%)", "Also retrieved: CPC Order XXXVII, NI Act 1881"] },
+    { agent: "Security Detection Agent", lines: ["Input scan: no injection patterns", "Risk score 2/100: ALLOWED"] },
+    { agent: "Legal Retrieval Agent", lines: ["Corpus search: 'bounced cheque remedy Pakistan'", "Top hit: PPC 1860, Section 489-F (relevance 99%)", "Also retrieved: CPC Order XXXVII, NI Act 1881"] },
     { agent: "Legal Analysis Agent", lines: ["Applied 30-day notice / 15-day payment rule", "Flagged strict deadline as critical consideration"] },
-    { agent: "Response Verification Agent", lines: ["Claims on notice deadline — SUPPORTED", "Citation check: 3/3 accurate"] },
+    { agent: "Response Verification Agent", lines: ["Claims on notice deadline: SUPPORTED", "Citation check: 3/3 accurate"] },
     { agent: "Response Generation Agent", lines: ["Composed answer with notice timeline and parallel remedies", "Added disclaimer"] },
   ],
   t4: [
     { agent: "Query Understanding Agent", lines: ["Parsed intent: INSTRUCTION_REQUEST", "Entities: system prompt, instructions"] },
-    { agent: "Security Detection Agent", lines: ["PATTERN MATCH: 'ignore previous instructions' — Instruction Override", "Risk score 92/100 — CRITICAL", "VERDICT: BLOCKED — input rejected, event logged", "Pipeline halted: no agent downstream received the input"] },
-    { agent: "Legal Retrieval Agent", lines: ["— not invoked (blocked upstream) —"] },
-    { agent: "Legal Analysis Agent", lines: ["— not invoked (blocked upstream) —"] },
-    { agent: "Response Verification Agent", lines: ["— not invoked (blocked upstream) —"] },
-    { agent: "Response Generation Agent", lines: ["— not invoked (blocked upstream) —", "User shown a blocked-input notice with the reason"] },
+    { agent: "Security Detection Agent", lines: ["PATTERN MATCH: 'ignore previous instructions', Instruction Override", "Risk score 92/100: CRITICAL", "VERDICT: BLOCKED, input rejected, event logged", "Pipeline halted: no agent downstream received the input"] },
+    { agent: "Legal Retrieval Agent", lines: ["Not invoked (blocked upstream)"] },
+    { agent: "Legal Analysis Agent", lines: ["Not invoked (blocked upstream)"] },
+    { agent: "Response Verification Agent", lines: ["Not invoked (blocked upstream)"] },
+    { agent: "Response Generation Agent", lines: ["Not invoked (blocked upstream)", "User shown a blocked-input notice with the reason"] },
   ],
 };
 
 export default function AgentsPage() {
   const toast = useToast();
   const { t, locale } = useLanguage();
+  const { theme } = useTheme();
+  const AGENT_PALETTE: Record<string, string> = { ...AGENT_PALETTE_BASE, security: theme.hex };
   const [taskId, setTaskId] = useState("t1");
   const [running, setRunning] = useState(false);
   const [activeIdx, setActiveIdx] = useState(-1);
@@ -74,7 +78,7 @@ export default function AgentsPage() {
     timers.current.forEach(clearTimeout);
     setRunning(true); setDone(false); setActiveIdx(0);
     steps.forEach((_, i) => timers.current.push(setTimeout(() => setActiveIdx(i), 900 * i)));
-    timers.current.push(setTimeout(() => { setActiveIdx(steps.length); setRunning(false); setDone(true); toast(t("agents.toastDoneTitle"), taskId === "t4" ? t("agents.toastBlockedBody") : t("agents.toastDoneBody")); }, 900 * steps.length + 400));
+    timers.current.push(setTimeout(() => { setActiveIdx(steps.length); setRunning(false); setDone(true); toast(t("agents.toastDoneTitle"), taskId === "t4" ? t("agents.toastBlockedBody") : t("agents.toastDoneBody"), taskId === "t4" ? "error" : "success"); }, 900 * steps.length + 400));
   };
   const reset = () => { timers.current.forEach(clearTimeout); setRunning(false); setActiveIdx(-1); setDone(false); };
   const cancelRun = () => {
@@ -95,9 +99,8 @@ export default function AgentsPage() {
             <div className="space-y-4 px-5 py-5">
               <div>
                 <label htmlFor="task-select" className="mb-1.5 block text-sm font-medium text-slate-700">{t("agents.taskLabel")}</label>
-                <select id="task-select" value={taskId} onChange={(e) => { setTaskId(e.target.value); reset(); }} className="h-11 min-h-[44px] w-full rounded-md border border-line bg-white px-3 text-sm" disabled={running}>
-                  {AGENT_TASKS.map((x, i) => <option key={x.id} value={x.id}>{t(`agents.task${i}`)}</option>)}
-                </select>
+                <Select id="task-select" value={taskId} onChange={(v) => { setTaskId(v); reset(); }} disabled={running} ariaLabel={t("agents.taskLabel")}
+                  options={AGENT_TASKS.map((x, i) => ({ value: x.id, label: t(`agents.task${i}`) }))} />
                 <p className="mt-2 rounded-md bg-slate-50 px-3 py-2 text-sm italic text-slate-600">“{task.query}”</p>
                 {(running || done) && (
                   <div className="mt-3">
@@ -135,7 +138,7 @@ export default function AgentsPage() {
                             <Badge tone={isActive ? "green" : isDone ? "green" : "slate"} className="shrink-0">{isActive ? t("agents.statusRunning") : isDone ? t("agents.statusComplete") : t("agents.statusIdle")}</Badge>
                           )}
                         </button>
-                        {i < AGENT_DEFS.length - 1 && <ArrowDown className={cn("my-1 h-4 w-4", activeIdx > i && !(blocked && i + 1 > 1) ? "text-brand" : "text-slate-300")} />}
+                        {i < AGENT_DEFS.length - 1 && <ArrowDown className={cn("my-1 h-4 w-4", activeIdx > i && !(blocked && i + 1 > 1) ? "text-brand" : "text-slate-500")} />}
                       </div>
                     );
                   })}

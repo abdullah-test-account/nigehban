@@ -3,16 +3,16 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import AppShell from "@/components/AppShell";
 import { Card, CardHeader, Badge, Stat, EmptyState } from "@/components/ui/primitives";
-import { MessageSquareText, FileSearch, ShieldCheck, PenLine, ArrowRight, Clock, Bookmark, AlertTriangle, FileText, BadgeCheck, ListChecks, BookOpen } from "lucide-react";
+import { MessageSquareText, FileSearch, ShieldCheck, ArrowRight, Clock, Bookmark, AlertTriangle, FileText, ListChecks, BookOpen } from "lucide-react";
 import { MOCK_ANSWERS, SAMPLE_DOCS, SEED_ACTIVITY, DASHBOARD_WEEK, DASHBOARD_WEEK_RANGE, DASHBOARD_PREV_WEEK, DASHBOARD_TIMELINE } from "@/lib/data";
 import { load, KEYS } from "@/lib/store";
 import type { Conversation, SecurityEvent } from "@/lib/types";
 import { SEED_SECURITY_EVENTS } from "@/lib/mock";
 import { Area, Bar, BarChart, CartesianGrid, Cell, ComposedChart, Line, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useLanguage } from "@/lib/i18n";
+import { useTheme } from "@/lib/theme";
 
 const RED = "#B42318";
-const GREEN = "#0E7C6B";
 const AMBER = "#B54708";
 const SLATE = "#94A3B8";
 
@@ -25,6 +25,10 @@ interface TimelineRow { kind: "question" | "document" | "security"; title: strin
 
 export default function Dashboard() {
   const { t } = useLanguage();
+  const { theme } = useTheme();
+  // Chart accent: the usage bars, activity line/area and legend dots follow
+  // the picked theme. Red/amber stay semantic (blocked/flagged).
+  const GREEN = theme.hex;
   const [user, setUser] = useState<{ name: string } | null>(null);
   const [savedCount, setSavedCount] = useState(0);
   const [hasConversations, setHasConversations] = useState(false);
@@ -64,7 +68,7 @@ export default function Dashboard() {
   ];
 
   // Security overview, derived from the stored security history (seeded events
-  // plus any tests the user has run) — never hardcoded.
+  // plus any tests the user has run): never hardcoded.
   const threatEvents = securityHistory.filter((e) => e.verdict !== "allowed");
   const topThreat = (() => {
     const counts = new Map<string, number>();
@@ -76,7 +80,7 @@ export default function Dashboard() {
   const latestEvent = securityHistory[0] ?? null;
   const hasRunSecurityTest = securityHistory.some((e) => !SEED_SECURITY_EVENTS.some((s) => s.id === e.id));
 
-  // One merged timeline from the three real sources — no repeated lists.
+  // One merged timeline from the three real sources: no repeated lists.
   const timeline: TimelineRow[] = DASHBOARD_TIMELINE.flatMap((entry): TimelineRow[] => {
     if (entry.kind === "question") {
       const a = MOCK_ANSWERS.find((x) => x.id === entry.refId);
@@ -92,13 +96,6 @@ export default function Dashboard() {
     if (!e) return [];
     return [{ kind: entry.kind, title: e.category, detail: e.explanation, time: entry.time, href: "/app/security" }];
   });
-
-  const QUICK = [
-    { href: "/app/ask", icon: MessageSquareText, t: t("dashboard.quickAskTitle"), b: t("dashboard.quickAskBody") },
-    { href: "/app/documents", icon: FileSearch, t: t("dashboard.quickAnalyseTitle"), b: t("dashboard.quickAnalyseBody") },
-    { href: "/app/generate", icon: PenLine, t: t("dashboard.quickDraftTitle"), b: t("dashboard.quickDraftBody") },
-    { href: "/app/verify", icon: BadgeCheck, t: t("dashboard.quickVerifyTitle"), b: t("dashboard.quickVerifyBody") },
-  ];
 
   // Recommended next actions, from real state (at most 3).
   const nextActions: { icon: typeof MessageSquareText; title: string; body: string; href: string; cta: string }[] = [];
@@ -126,19 +123,6 @@ export default function Dashboard() {
         <Stat label={t("dashboard.statThreats")} value={String(totalBlocked)} delta={t("dashboard.deltaVsPrev", { pct: pctChange(totalBlocked, DASHBOARD_PREV_WEEK.blocked), prev: DASHBOARD_PREV_WEEK.blocked })} icon={<ShieldCheck className="h-5 w-5" />} />
         <Stat label={t("dashboard.statScreened")} value={String(totalScreened)} delta={t("dashboard.deltaScreened", { questions: totalQueries, blocked: totalBlocked, flagged: totalFlagged })} icon={<ListChecks className="h-5 w-5" />} />
         <Stat label={t("dashboard.statSaved")} value={String(savedCount)} delta={t("dashboard.deltaSaved")} icon={<Bookmark className="h-5 w-5" />} />
-      </div>
-
-      <div className="mt-6">
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">{t("dashboard.quickActions")}</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {QUICK.map((q) => (
-            <Link key={q.href} href={q.href} className="group rounded-lg border border-line bg-white p-5 shadow-card transition-colors hover:border-brand">
-              <q.icon className="h-6 w-6 text-brand" />
-              <p className="mt-3 text-base font-semibold text-slate-900 group-hover:text-brand">{q.t}</p>
-              <p className="mt-1 text-sm leading-relaxed text-slate-500">{q.b}</p>
-            </Link>
-          ))}
-        </div>
       </div>
 
       <div className="mt-6 grid gap-5 lg:grid-cols-2">
@@ -244,7 +228,7 @@ export default function Dashboard() {
             <div className="flex items-center justify-between"><span className="text-sm text-slate-600">{t("dashboard.inputsScreened")}</span><span className="text-sm font-semibold text-slate-900">{totalScreened}</span></div>
             <div className="flex items-center justify-between"><span className="text-sm text-slate-600">{t("dashboard.blocked")}</span><span className="text-sm font-semibold text-red-700">{totalBlocked} ({blockedPct}%)</span></div>
             <div className="flex items-center justify-between"><span className="text-sm text-slate-600">{t("dashboard.flagged")}</span><span className="text-sm font-semibold text-amber-700">{totalFlagged} ({flaggedPct}%)</span></div>
-            <div className="flex items-center justify-between"><span className="text-sm text-slate-600">{t("dashboard.topThreat")}</span>{topThreat ? <Badge tone="red">{topThreat}</Badge> : <span className="text-sm text-slate-500">—</span>}</div>
+            <div className="flex items-center justify-between"><span className="text-sm text-slate-600">{t("dashboard.topThreat")}</span>{topThreat ? <Badge tone="red">{topThreat}</Badge> : <span className="text-sm text-slate-500">None</span>}</div>
             {latestEvent && (
               <div className="rounded-md bg-red-50 p-3 text-xs leading-relaxed text-red-800">
                 <span className="flex items-center gap-1.5 font-semibold"><AlertTriangle className="h-3.5 w-3.5" /> {t("dashboard.latestEvent")}</span>
@@ -289,7 +273,7 @@ export default function Dashboard() {
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium text-slate-900">{row.title}</p>
                       <p className="mt-0.5 truncate text-xs text-slate-500">{row.detail}</p>
-                      <p className="mt-1 flex items-center gap-1 text-[11px] text-slate-400"><Clock className="h-3 w-3" />{row.time}</p>
+                      <p className="mt-1 flex items-center gap-1 text-[11px] text-slate-500"><Clock className="h-3 w-3" />{row.time}</p>
                     </div>
                     <Badge tone={meta.tone} className="ms-auto shrink-0">{meta.label}</Badge>
                   </Link>

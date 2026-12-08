@@ -8,7 +8,7 @@ import { PUBLIC_SITE_HIDDEN } from "@/lib/site";
 
 export default function About() {
   const { t } = useLanguage();
-  // Temporary (2026-12-08): public site hidden — redirect to the app.
+  // Temporary (2026-12-08): public site hidden, redirect to the app.
   // Set PUBLIC_SITE_HIDDEN=false in lib/site.ts to unhide this page.
   if (PUBLIC_SITE_HIDDEN) return <PublicRedirect />;
   const CARDS = [
@@ -39,7 +39,7 @@ export default function About() {
             <h2 className="text-2xl font-semibold text-ink-900 sm:text-3xl">{t("about.whoTitle")}</h2>
             <ul className="mt-4 space-y-3 text-sm leading-relaxed text-slate-600">
               {WHO.map((w) => (
-                <li key={w.t} className="flex gap-2.5"><Users className="mt-0.5 h-4 w-4 shrink-0 text-brand" /><span className="min-w-0 break-words"><strong className="text-slate-900">{w.t}</strong> — {w.b}</span></li>
+                <li key={w.t} className="flex gap-2.5"><Users className="mt-0.5 h-4 w-4 shrink-0 text-brand" /><span className="min-w-0 break-words"><strong className="text-slate-900">{w.t}</strong>: {w.b}</span></li>
               ))}
             </ul>
           </div>

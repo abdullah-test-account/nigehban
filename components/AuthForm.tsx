@@ -8,8 +8,8 @@ import { save, KEYS } from "@/lib/store";
 import { ShieldCheck, Eye, EyeOff } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 
-const REMEMBER_EMAIL_KEY = "merahaq-remembered-email";
-const REMEMBER_FLAG_KEY = "merahaq-remember-me";
+const REMEMBER_EMAIL_KEY = "nigehban-remembered-email";
+const REMEMBER_FLAG_KEY = "nigehban-remember-me";
 
 export default function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
   const router = useRouter();
@@ -31,7 +31,7 @@ export default function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
       const email = localStorage.getItem(REMEMBER_EMAIL_KEY) || "";
       setRemember(remembered);
       if (remembered && email) setForm((f) => ({ ...f, email }));
-    } catch { /* storage unavailable — demo still works */ }
+    } catch { /* storage unavailable: demo still works */ }
   }, []);
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,7 +46,7 @@ export default function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
     try {
       if (remember) { localStorage.setItem(REMEMBER_FLAG_KEY, "1"); localStorage.setItem(REMEMBER_EMAIL_KEY, form.email); }
       else { localStorage.removeItem(REMEMBER_FLAG_KEY); localStorage.removeItem(REMEMBER_EMAIL_KEY); }
-    } catch { /* storage unavailable — demo still works */ }
+    } catch { /* storage unavailable: demo still works */ }
     setTimeout(() => {
       save(KEYS.user, { name: isUp ? form.name : form.email.split("@")[0].replace(/[._]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()), email: form.email, signedInAt: new Date().toISOString() });
       toast(isUp ? t("auth.accountCreated") : t("auth.welcomeBack"), t("auth.signedInBody"));

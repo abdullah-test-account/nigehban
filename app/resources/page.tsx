@@ -11,7 +11,7 @@ import { PUBLIC_SITE_HIDDEN } from "@/lib/site";
 
 export default function Resources() {
   const { t } = useLanguage();
-  // Temporary (2026-12-08): public site hidden — redirect to the app.
+  // Temporary (2026-12-08): public site hidden, redirect to the app.
   // Set PUBLIC_SITE_HIDDEN=false in lib/site.ts to unhide this page.
   if (PUBLIC_SITE_HIDDEN) return <PublicRedirect />;
   const [q, setQ] = useState("");

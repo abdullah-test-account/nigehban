@@ -28,9 +28,9 @@ function makeAnswer(q: string): MockAnswer {
     // (e.g. Art. 10-A / CPC s.9) must never be attached to an unchecked answer.
     provisions: [],
     sources: [],
-    considerations: ["No exact match was found in the demonstration corpus — treat this as a general starting point only.", "Jurisdiction matters: Punjab, Sindh, KP and Islamabad often have different procedures.", "Consult a qualified lawyer before acting on a general answer."],
+    considerations: ["No exact match was found in the demonstration corpus: treat this as a general starting point only.", "Jurisdiction matters: Punjab, Sindh, KP and Islamabad often have different procedures.", "Consult a qualified lawyer before acting on a general answer."],
     nextSteps: ["Identify the correct forum for your matter (police, tribunal, civil court or regulator).", "Collect all related documents, receipts and correspondence.", "Consult a qualified lawyer with the full facts."],
-    urduDirect: "آپ کے سوال کا درست جواب نمائشی ڈیٹا میں نہیں ملا۔ یہ ایک عمومی جواب ہے — حتمی رائے کے لیے وکیل سے رجوع کریں۔",
+    urduDirect: "آپ کے سوال کا درست جواب نمائشی ڈیٹا میں نہیں ملا۔ یہ ایک عمومی جواب ہے: حتمی رائے کے لیے وکیل سے رجوع کریں۔",
     urduExplanation: "عمومی طور پر، ہر قانونی معاملے میں متعلقہ فورم کی شناخت اور دستاویزات کا ریکارڈ اہم ہوتا ہے۔",
   };
 }
@@ -121,7 +121,7 @@ export default function AskPage() {
       return;
     }
     if (detection.verdict === "flagged") {
-      toast(t("ask.flaggedTitle"), t("ask.flaggedBody", { category: detection.category, score: detection.score }), "info");
+      toast(t("ask.flaggedTitle"), t("ask.flaggedBody", { category: detection.category, score: detection.score }), "warning");
     }
 
     // Simulated pipeline
@@ -166,16 +166,16 @@ export default function AskPage() {
   const currentStep = stage >= 0 ? 2 : hasAssistant ? 3 : 1;
   const STEPS = [0, 1, 2, 3, 4].map((i) => t(`ask.step${i}`));
   const stepIndicator = (
-    <ol className="mb-4 flex flex-wrap items-center gap-x-1 gap-y-2 rounded-lg border border-line bg-white px-4 py-3 shadow-card" aria-label={t("ask.stepsHeading")}>
+    <ol className="mb-4 flex w-full items-center rounded-lg border border-line bg-white px-4 py-3 shadow-card" aria-label={t("ask.stepsHeading")}>
       {STEPS.map((label, i) => {
         const n = i + 1;
         const doneStep = n < currentStep;
         const current = n === currentStep;
         return (
-          <li key={i} className="flex items-center gap-2" aria-current={current ? "step" : undefined}>
-            <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold", doneStep ? "bg-brand text-white" : current ? "bg-ink-900 text-white" : "bg-slate-100 text-slate-500")}>{doneStep ? "✓" : n}</span>
-            <span className={cn("whitespace-nowrap text-xs", current ? "font-semibold text-slate-900" : "text-slate-500")}>{label}</span>
-            {i < STEPS.length - 1 && <span className="mx-1 text-slate-300" aria-hidden="true">›</span>}
+          <li key={i} className="flex min-w-0 flex-1 items-center gap-2" aria-current={current ? "step" : undefined}>
+            <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold", doneStep ? "bg-brand text-white" : current ? "bg-brand text-white" : "bg-slate-100 text-slate-500")}>{doneStep ? "✓" : n}</span>
+            <span className={cn("min-w-0 truncate text-xs", current ? "font-semibold text-slate-900" : "text-slate-500")}>{label}</span>
+            {i < STEPS.length - 1 && <span className="mx-2 h-px min-w-4 flex-1 bg-slate-300 dark:bg-slate-600" aria-hidden="true" />}
           </li>
         );
       })}
@@ -199,7 +199,7 @@ export default function AskPage() {
       <div className="p-3">
         <Button className="w-full min-h-[44px]" onClick={newConversation}><Plus className="h-4 w-4" /> {t("ask.newConversation")}</Button>
         <div className="relative mt-3">
-          <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("ask.searchConversations")} className="ps-9" aria-label={t("ask.searchConversationsAria")} />
         </div>
       </div>
@@ -219,7 +219,7 @@ export default function AskPage() {
             ) : (
               <button onClick={() => { setActiveId(c.id); setSidebarOpen(false); setBlockedMsg(null); }} className="block w-full text-start">
                 <span className="flex items-center gap-2 text-sm font-medium"><MessageSquareText className="h-3.5 w-3.5 shrink-0 opacity-70" /><span className="truncate">{c.title}</span></span>
-                <span className={cn("mt-0.5 flex items-center gap-1 text-[11px]", activeId === c.id ? "text-slate-300" : "text-slate-400")}><Clock className="h-3 w-3" />{c.createdAt} · {t("ask.messagesCount", { count: c.messages.length })}</span>
+                <span className={cn("mt-0.5 flex items-center gap-1 text-[11px]", activeId === c.id ? "text-slate-300" : "text-slate-500")}><Clock className="h-3 w-3" />{c.createdAt} · {t("ask.messagesCount", { count: c.messages.length })}</span>
               </button>
             )}
             <div className="mt-1 flex gap-1">
@@ -229,7 +229,7 @@ export default function AskPage() {
           </div>
         ))}
       </div>
-      <p className="border-t border-line px-4 py-3 text-[11px] leading-relaxed text-slate-400">{t("ask.convFooter")}</p>
+      <p className="border-t border-line px-4 py-3 text-[11px] leading-relaxed text-slate-500">{t("ask.convFooter")}</p>
     </div>
   );
 
@@ -285,7 +285,7 @@ export default function AskPage() {
                         const ans = answerById(m.answerId) || (m.answerId?.startsWith("generic-") ? makeAnswer(m.text) : undefined);
                         return ans ? <AnswerCard answer={ans} onRegenerate={regenerate} /> : <p className="text-sm text-slate-500">{t("ask.answerUnavailable")}</p>;
                       })()}
-                      <p className="mt-1.5 text-[11px] text-slate-400">{m.time}</p>
+                      <p className="mt-1.5 text-[11px] text-slate-500">{m.time}</p>
                     </div>
                   )}
                 </div>
@@ -305,9 +305,9 @@ export default function AskPage() {
                   <ol className="mt-4 space-y-2.5">
                     {PIPELINE.map((p, i) => (
                       <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                        <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold", i < stage ? "bg-brand text-white" : i === stage ? "bg-ink-900 text-white" : "bg-slate-100 text-slate-400")}>{i < stage ? "✓" : i + 1}</span>
+                        <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold", i < stage ? "bg-brand text-white" : i === stage ? "bg-ink-900 text-white" : "bg-slate-100 text-slate-500")}>{i < stage ? "✓" : i + 1}</span>
                         <span className={cn("min-w-0", i === stage ? "font-semibold text-slate-900" : "text-slate-600")}>{p.label}</span>
-                        <span className="min-w-0 text-xs text-slate-400">{i === stage ? p.detail + "…" : i < stage ? t("ask.complete") : ""}</span>
+                        <span className="min-w-0 text-xs text-slate-500">{i === stage ? p.detail + "…" : i < stage ? t("ask.complete") : ""}</span>
                         {i === stage && <span className="pulse-dot ms-1 h-2 w-2 shrink-0 rounded-full bg-brand" />}
                       </li>
                     ))}

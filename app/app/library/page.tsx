@@ -34,12 +34,12 @@ function LibraryInner() {
   const [detail, setDetail] = useState<string | null>(null);
   const [showBookmarkedOnly, setShowBookmarkedOnly] = useState(false);
 
-  useEffect(() => { setBookmarks(load(KEYS.bookmarks, [])); setRecent(load("merahaq-recent-lib", [])); }, []);
-  // Header searches land on this page with ?q= — keep the search box in sync
+  useEffect(() => { setBookmarks(load(KEYS.bookmarks, [])); setRecent(load("nigehban-recent-lib", [])); }, []);
+  // Header searches land on this page with ?q=: keep the search box in sync
   // when the param changes (e.g. searching again while already here).
   useEffect(() => { setQ(params.get("q") || ""); }, [params]);
   useEffect(() => { save(KEYS.bookmarks, bookmarks); }, [bookmarks]);
-  useEffect(() => { save("merahaq-recent-lib", recent); }, [recent]);
+  useEffect(() => { save("nigehban-recent-lib", recent); }, [recent]);
 
   const filtered = useMemo(() => LIBRARY.filter((d) =>
     (cat === "All" || d.category === cat) &&
@@ -68,7 +68,7 @@ function LibraryInner() {
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="min-w-0 lg:col-span-2">
           <div className="flex flex-col gap-3 md:flex-row md:items-center">
-            <div className="relative flex-1"><Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("library.searchPlaceholder")} className="min-h-11 ps-9" aria-label={t("library.searchAria")} /></div>
+            <div className="relative flex-1"><Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" /><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("library.searchPlaceholder")} className="min-h-11 ps-9" aria-label={t("library.searchAria")} /></div>
             <label className="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={showBookmarkedOnly} onChange={(e) => setShowBookmarkedOnly(e.target.checked)} className="h-4 w-4 accent-emerald-700" /> {t("library.bookmarkedOnly")}</label>
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -83,7 +83,7 @@ function LibraryInner() {
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-brand-light text-brand"><BookOpen className="h-5 w-5" /></div>
                   <div className="flex shrink-0 items-center gap-1">
                     <Badge tone="slate">{t("library.yearBadge", { year: d.year })}</Badge>
-                    <button onClick={() => toggleBookmark(d.id)} aria-label={bookmarks.includes(d.id) ? t("library.bookmarkAriaRemove") : t("library.bookmarkAriaAdd")} className={cn("flex min-h-11 min-w-11 items-center justify-center rounded-md p-1.5", bookmarks.includes(d.id) ? "text-brand" : "text-slate-400 hover:text-slate-700")}><Bookmark className={cn("h-4 w-4", bookmarks.includes(d.id) && "fill-current")} /></button>
+                    <button onClick={() => toggleBookmark(d.id)} aria-label={bookmarks.includes(d.id) ? t("library.bookmarkAriaRemove") : t("library.bookmarkAriaAdd")} className={cn("flex min-h-11 min-w-11 items-center justify-center rounded-md p-1.5", bookmarks.includes(d.id) ? "text-brand" : "text-slate-500 hover:text-slate-700")}><Bookmark className={cn("h-4 w-4", bookmarks.includes(d.id) && "fill-current")} /></button>
                   </div>
                 </div>
                 <h3 className="mt-3 break-words font-semibold text-slate-900">{actTitle(d.id, d.title)}</h3>
@@ -105,7 +105,7 @@ function LibraryInner() {
                 const d = LIBRARY.find((x) => x.id === id)!;
                 return (
                   <button key={id} onClick={() => openDetail(id)} className="flex w-full items-center gap-3 px-5 py-3 text-start hover:bg-slate-50">
-                    <Clock className="h-4 w-4 shrink-0 text-slate-400" />
+                    <Clock className="h-4 w-4 shrink-0 text-slate-500" />
                     <span className="min-w-0"><span className="block truncate text-sm font-medium text-slate-900">{actTitle(d.id, d.title)}</span><span className="block text-xs text-slate-500">{t(`library.cat.${CAT_KEY[d.category]}`)}</span></span>
                   </button>
                 );
@@ -140,7 +140,7 @@ function LibraryInner() {
             <div className="mt-3 space-y-4">
               {doc.sections.map((s) => (
                 <div key={s.no} className="rounded-md border border-line p-4">
-                  <p className="text-sm font-semibold text-slate-900">{s.no} — {s.title}</p>
+                  <p className="text-sm font-semibold text-slate-900">{s.no}: {s.title}</p>
                   <p className="mt-1.5 text-sm leading-relaxed text-slate-700">{s.text}</p>
                 </div>
               ))}

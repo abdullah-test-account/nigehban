@@ -6,7 +6,15 @@ const config: Config = {
     extend: {
       colors: {
         ink: { 950: "#071426", 900: "#0B1F3A", 800: "#0F2A4A", 700: "#16365E", 600: "#1E4472" },
-        brand: { DEFAULT: "#0E7C6B", dark: "#0A5F53", light: "#E6F4F1" },
+        brand: {
+          // Accent theme (2026-12-08): brand colours are CSS variables driven
+          // by the theme picker (see app/globals.css), so the whole app
+          // recolours when the user picks a theme. DEFAULT is the main
+          // accent, dark the stronger hover/active shade, light the pale tint.
+          DEFAULT: "rgb(var(--accent-rgb) / <alpha-value>)",
+          dark: "rgb(var(--accent-strong-rgb) / <alpha-value>)",
+          light: "rgb(var(--accent-soft-rgb) / <alpha-value>)",
+        },
         paper: "#F6F7F9",
         line: "#E3E7EC",
       },

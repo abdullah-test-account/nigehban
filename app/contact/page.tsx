@@ -2,6 +2,7 @@
 import { useState } from "react";
 import MarketingNav, { Footer } from "@/components/MarketingNav";
 import { Card, Input, Textarea, Button } from "@/components/ui/primitives";
+import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/toast";
 import { Mail, MapPin, Clock, CheckCircle2 } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
@@ -10,7 +11,7 @@ import { PUBLIC_SITE_HIDDEN } from "@/lib/site";
 
 export default function Contact() {
   const { t } = useLanguage();
-  // Temporary (2026-12-08): public site hidden — redirect to the app.
+  // Temporary (2026-12-08): public site hidden, redirect to the app.
   // Set PUBLIC_SITE_HIDDEN=false in lib/site.ts to unhide this page.
   if (PUBLIC_SITE_HIDDEN) return <PublicRedirect />;
   const toast = useToast();
@@ -70,11 +71,8 @@ export default function Contact() {
               <div><label htmlFor="c-email" className="mb-1.5 block text-sm font-medium text-slate-700">{t("contact.emailLabel")}</label><Input id="c-email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder={t("contact.emailPlaceholder")} />{errors.email && <p className="mt-1 text-xs text-red-600">{errors.email}</p>}</div>
             </div>
             <div><label htmlFor="c-topic" className="mb-1.5 block text-sm font-medium text-slate-700">{t("contact.topicLabel")}</label>
-              <select id="c-topic" value={form.topic} onChange={(e) => setForm({ ...form, topic: e.target.value })} className="h-11 w-full rounded-md border border-line bg-white px-3 text-sm">
-                {TOPICS.map((o) => (
-                  <option key={o.value} value={o.value}>{o.label}</option>
-                ))}
-              </select></div>
+              <Select id="c-topic" value={form.topic} onChange={(v) => setForm({ ...form, topic: v })} ariaLabel={t("contact.topicLabel")}
+                options={TOPICS.map((o) => ({ value: o.value, label: o.label }))} /></div>
             <div><label htmlFor="c-msg" className="mb-1.5 block text-sm font-medium text-slate-700">{t("contact.messageLabel")}</label><Textarea id="c-msg" rows={5} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} placeholder={t("contact.messagePlaceholder")} />{errors.message && <p className="mt-1 text-xs text-red-600">{errors.message}</p>}</div>
             <Button type="submit" size="lg" className="w-full sm:w-auto">{t("contact.submit")}</Button>
           </form>

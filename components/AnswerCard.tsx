@@ -47,7 +47,7 @@ export default function AnswerCard({ answer, onRegenerate }: { answer: MockAnswe
     else { save(KEYS.savedAnswers, [...list, answer.id]); setSaved(true); toast(t("answer.savedTitle"), t("answer.savedBody")); }
   };
   const copyAll = () => {
-    const text = `${answer.question}\n\nDIRECT ANSWER\n${answer.direct}\n\nEXPLANATION\n${answer.explanation.join("\n")}\n\nLEGAL PROVISIONS\n${answer.provisions.map((p) => `${p.act} — ${p.section}: ${p.title}. ${p.text}`).join("\n")}\n\nSOURCES\n${answer.sources.map((s) => s.title).join("; ")}\n\nNEXT STEPS\n${answer.nextSteps.map((s, i) => `${i + 1}. ${s}`).join("\n")}`;
+    const text = `${answer.question}\n\nDIRECT ANSWER\n${answer.direct}\n\nEXPLANATION\n${answer.explanation.join("\n")}\n\nLEGAL PROVISIONS\n${answer.provisions.map((p) => `${p.act}: ${p.section}: ${p.title}. ${p.text}`).join("\n")}\n\nSOURCES\n${answer.sources.map((s) => s.title).join("; ")}\n\nNEXT STEPS\n${answer.nextSteps.map((s, i) => `${i + 1}. ${s}`).join("\n")}`;
     copyText(text).then(() => toast(t("answer.copiedTitle"), t("answer.copiedBody")));
   };
 
@@ -97,7 +97,7 @@ export default function AnswerCard({ answer, onRegenerate }: { answer: MockAnswe
                 <p className="mt-5 text-[11px] font-semibold uppercase tracking-wide text-brand">{t("answer.provisions")}</p>
                 <ul className="mt-2 space-y-2">
                   {answer.provisions.map((p) => (
-                    <li key={p.section + p.act} dir="ltr" className="rounded-md border border-line p-3 text-start text-sm leading-relaxed text-slate-700"><span className="font-medium text-slate-900">{p.act} — {p.section}: {p.title}.</span> {p.text}</li>
+                    <li key={p.section + p.act} dir="ltr" className="rounded-md border border-line p-3 text-start text-sm leading-relaxed text-slate-700"><span className="font-medium text-slate-900">{p.act}: {p.section}: {p.title}.</span> {p.text}</li>
                   ))}
                 </ul>
               </>
@@ -152,7 +152,7 @@ export default function AnswerCard({ answer, onRegenerate }: { answer: MockAnswe
                       <tr key={p.section + p.act}>
                         <td className="px-3 py-2.5 font-medium text-slate-900">{p.act}</td>
                         <td className="whitespace-nowrap px-3 py-2.5 text-slate-700">{p.section}</td>
-                        <td className="px-3 py-2.5 text-slate-600"><span className="font-medium text-slate-800">{p.title} — </span>{p.text}</td>
+                        <td className="px-3 py-2.5 text-slate-600"><span className="font-medium text-slate-800">{p.title}: </span>{p.text}</td>
                       </tr>
                     ))}
                   </tbody>
